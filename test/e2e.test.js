@@ -73,9 +73,16 @@ const setViewport = (wd, ht) => {
   /* ---------- orientation (bug corrigé) ---------- */
 
   ok(d.body.classList.contains('is-portrait') === false, 'paysage par défaut : overlay caché (classe is-portrait absente)');
+  ok(html.includes('body.is-portrait #rotate-overlay') && html.includes('body.is-portrait-dismissed #rotate-overlay'), 'styles critiques de l\'overlay inlinés dans index.html');
   setViewport(768, 1024);
   w.dispatchEvent(new w.Event('resize'));
   ok(d.body.classList.contains('is-portrait') === true, 'portrait détecté après rotation (classe is-portrait ajoutée)');
+  ok(w.getComputedStyle(d.getElementById('rotate-overlay')).display === 'flex', 'portrait : overlay visible');
+  const skip = d.getElementById('rotate-skip');
+  ok(skip !== null, 'bouton « Utiliser quand même » présent sur l\'overlay');
+  skip.click();
+  ok(d.body.classList.contains('is-portrait-dismissed') === true, '« Utiliser quand même » : overlay masqué malgré le portrait');
+  ok(w.getComputedStyle(d.getElementById('rotate-overlay')).display === 'none', '« Utiliser quand même » : overlay réellement caché (display none)');
   setViewport(1024, 768);
   w.dispatchEvent(new w.Event('resize'));
   ok(d.body.classList.contains('is-portrait') === false, 'retour en paysage : overlay de nouveau caché');

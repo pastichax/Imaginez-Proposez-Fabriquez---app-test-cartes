@@ -214,7 +214,9 @@ function buildXlsx(rows) {
    - Ligne 2 (données) : date et heure de création du fichier, données du
      joueur, puis 1 sous chaque carte sélectionnée (vide sinon). */
 function buildProjectRows(session) {
-  const selTitles = new Set(session.deck.filter((c) => c.selected).map((c) => c.def.title));
+  /* identité par objet def (et non par titre) : « Joker » existe dans les
+     3 catégories, il ne faut cocher que la colonne de la carte choisie */
+  const selectedDefs = new Set(session.deck.filter((c) => c.selected).map((c) => c.def));
   const d = new Date();
   const pad = (x) => String(x).padStart(2, '0');
   const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` +
@@ -237,7 +239,7 @@ function buildProjectRows(session) {
     session.email || '',
     session.description || '',
     session.gommette || '',
-    ...CARDS.map((c) => (selTitles.has(c.title) ? 1 : '')),
+    ...CARDS.map((c) => (selectedDefs.has(c) ? 1 : '')),
   ];
 
   return [

@@ -53,6 +53,18 @@ html, body {
    query (orientation) n'est pas fiable sur tous les navigateurs mobiles
    (WebView, zoom site desktop...) et peut rester bloqué après rotation. */
 body.is-portrait #rotate-overlay { display: flex; justify-content: center; }
+body.is-portrait-dismissed #rotate-overlay { display: none !important; }
+#rotate-skip {
+  margin-top: 18px;
+  padding: 12px 24px;
+  font-size: 17px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  background: transparent;
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+}
 
 /* ===== boutons ===== */
 
