@@ -47,6 +47,12 @@ function cardFaceEl(def) {
   return c;
 }
 
+function photoCardEl(src) {
+  const c = el('div', 'card photo-card');
+  c.innerHTML = `<img src="${src}" alt="Photo du projet">`;
+  return c;
+}
+
 function cardBackEl(def) {
   const c = el('div', 'card back');
   c.style.setProperty('--type-color', CARD_TYPES[def.type].backColor);
@@ -65,6 +71,16 @@ function showCardModal(def) {
   const overlay = el('div', 'modal-overlay');
   const card = cardFaceEl(def);
   card.classList.add('card-big');
+  overlay.appendChild(card);
+  overlay.appendChild(el('div', 'modal-hint', 'Touchez la carte pour fermer'));
+  overlay.addEventListener('click', () => overlay.remove());
+  document.body.appendChild(overlay);
+}
+
+function showPhotoModal(src) {
+  const overlay = el('div', 'modal-overlay');
+  const card = photoCardEl(src);
+  card.classList.add('card-big-photo');
   overlay.appendChild(card);
   overlay.appendChild(el('div', 'modal-hint', 'Touchez la carte pour fermer'));
   overlay.addEventListener('click', () => overlay.remove());
@@ -345,6 +361,18 @@ function burstTo(node, from, to, i, rot) {
    ÉCRAN : MENU
    ============================================================ */
 
+const SAVED_KEY = 'ipf_projets';
+
+function getSavedProjects() {
+  try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (e) { return []; }
+}
+
+function saveProjectRecord(rec) {
+  const all = getSavedProjects();
+  all.push(rec);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(all)); } catch (e) {}
+}
+
 function renderMenu() {
   state.session = null;
   state.exampleIndex = null;
@@ -363,7 +391,17 @@ function renderMenu() {
   b1.addEventListener('click', renderExamples);
   const b2 = el('button', 'btn btn-accent', '<span class="btn-ico">✨</span> Lancer la session');
   b2.addEventListener('click', startSession);
-  btns.append(b1, b2);
+  const savedCount = getSavedProjects().length;
+  const b3 = el('button', 'btn btn-secondary');
+  if (savedCount === 0) {
+    b3.disabled = true;
+    b3.title = 'Pas encore d\'idée... Proposez la vôtre !';
+    b3.innerHTML = '<span class="btn-ico">📖</span> Découvrir les autres idées<br><small>Pas encore d\'idée... Proposez la vôtre !</small>';
+  } else {
+    b3.innerHTML = '<span class="btn-ico">📖</span> Découvrir les autres idées';
+    b3.addEventListener('click', renderIdeas);
+  }
+  btns.append(b1, b2, b3);
   s.appendChild(btns);
 
   app.appendChild(s);
@@ -379,7 +417,7 @@ function startSession() {
     selected: false,
     _x: 0, _y: 0, _rot: 0, _scale: 1,
   }));
-  state.session = { step: 1, deck, description: '', nom: '', prenom: '', email: '' };
+  state.session = { step: 1, deck, description: '', gommette: '', nom: '', prenom: '', email: '' };
   renderStep1();
 }
 
@@ -407,31 +445,37 @@ function renderStep1() {
 
   attachPack(pack, (info) => {
     const pr = pack.getBoundingClientRect();
-    renderStep2(true, { x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: info.fromRight });
+    renderTable('discover', { x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: info.fromRight });
   });
 }
 
 /* ----- étapes 2 & 3 : table de cartes (+ pochette) ----- */
 
-function renderStep2(flyOut, origin) {
-  setStep(2);
+function renderTable(mode, origin) {
+  setStep(mode === 'choose' ? 3 : 2);
   clearScreen();
   const sess = state.session;
   const s = el('div', 'screen session-screen step23');
 
-  s.appendChild(stepsHeader(2));
+  s.appendChild(stepsHeader(mode === 'choose' ? 3 : 2));
 
   const table = el('div', 'cards-table');
   s.appendChild(table);
 
   const footer = el('div', 'session-footer');
-  const actionBtn = el('button', 'btn btn-accent', 'Choisir mes cartes');
-  footer.appendChild(actionBtn);
+  const backBtn = el('button', 'btn btn-ghost', '← Retour');
+  backBtn.addEventListener('click', () => {
+    if (state.session.step === 3) renderTable('discover');
+    else renderStep1();
+  });
+  const actionBtn = el('button', 'btn btn-accent', mode === 'choose' ? 'Mon choix est fait' : 'Choisir mes cartes');
+  if (mode === 'choose') actionBtn.classList.add('pulse');
+  footer.append(backBtn, actionBtn);
   s.appendChild(footer);
 
   app.appendChild(s);
 
-  if (flyOut && origin && origin.rect) {
+  if (origin && origin.rect) {
     const ghost = ghostPackEl(origin, s.getBoundingClientRect());
     s.appendChild(ghost);
     setTimeout(() => ghost.remove(), 2000);
@@ -451,7 +495,9 @@ function renderStep2(flyOut, origin) {
 
   const groups = groupDefs.map((g) => ({
     ...g,
-    cards: shuffle(sess.deck.filter((c) => c.def.type === g.type)),
+    cards: origin
+      ? shuffle(sess.deck.filter((c) => c.def.type === g.type))
+      : sess.deck.filter((c) => c.def.type === g.type),
   }));
 
   function bestCardSize(nCards) {
@@ -481,6 +527,7 @@ function renderStep2(flyOut, origin) {
     const offsetX = zoneX + (zw - gridW) / 2;
 
     g.cards.forEach((card, i) => {
+      if (mode === 'choose' && card.selected) return;
       const col = i % cols, row = Math.floor(i / cols);
       const jitterX = ((i * 37) % 13) - 6;
       const jitterY = ((i * 53) % 11) - 5;
@@ -502,10 +549,8 @@ function renderStep2(flyOut, origin) {
 
       attachCardHandlers(card, elCard);
 
-      if (flyOut) {
-        const from = origin
-          ? { x: origin.x - rect.left - cardW / 2, y: origin.y - rect.top - cardH / 2 }
-          : { x: rect.width / 2 - cardW / 2, y: rect.height * 0.2 };
+      if (origin) {
+        const from = { x: origin.x - rect.left - cardW / 2, y: origin.y - rect.top - cardH / 2 };
         burstTo(elCard, from, { x: card._x, y: card._y }, i, card._rot);
       } else {
         applyCardTransform(card);
@@ -613,6 +658,12 @@ function renderStep2(flyOut, origin) {
     if (state.session.step === 2) {
       setStep(3);
       pocket.classList.add('open');
+      sess.deck.filter((c) => c.selected && c.el).forEach((c) => {
+        c.el.remove();
+        c.el = null;
+      });
+      rebuildPocketStack();
+      updateCount();
       actionBtn.textContent = 'Mon choix est fait';
       actionBtn.classList.add('pulse');
       updateStepHeader(s, 3);
@@ -628,6 +679,7 @@ function renderStep2(flyOut, origin) {
   });
 
   updateCount();
+  if (mode === 'choose') pocket.classList.add('open');
 }
 
 function updateStepHeader(screenEl, current) {
@@ -664,10 +716,19 @@ function renderStep4() {
   ta.addEventListener('input', () => { sess.description = ta.value; });
   s.appendChild(ta);
 
+  s.appendChild(el('div', 'gommette-title', 'Si vous avez en tête un endroit précis, posez une gommette sur la carte, numérotez-la et indiquez ici le numéro de la gommette'));
+  const gom = el('input', 'gommette-input');
+  gom.placeholder = 'N° de gommette';
+  gom.value = sess.gommette || '';
+  gom.addEventListener('input', () => { sess.gommette = gom.value; });
+  s.appendChild(gom);
+
   const footer = el('div', 'session-footer');
+  const back = el('button', 'btn btn-ghost', '← Retour');
+  back.addEventListener('click', () => renderTable('choose'));
   const btn = el('button', 'btn btn-accent', 'Continuer');
   btn.addEventListener('click', () => renderStep5());
-  footer.appendChild(btn);
+  footer.append(back, btn);
   s.appendChild(footer);
 
   app.appendChild(s);
@@ -712,15 +773,22 @@ function renderStep5() {
   s.appendChild(form);
 
   const footer = el('div', 'session-footer');
-  const back = el('button', 'btn btn-ghost', '← Modifier');
+  const back = el('button', 'btn btn-ghost', '← Retour');
   back.addEventListener('click', () => renderStep4());
   const save = el('button', 'btn btn-accent', '💾 Enregistrer mon projet');
   save.addEventListener('click', () => {
     try {
-      const blob = buildXlsx(buildProjectRows(sess));
       const d = new Date();
       const pad = (x) => String(x).padStart(2, '0');
       const fname = `projet_atelier_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.xlsx`;
+      const blob = buildXlsx(buildProjectRows(sess));
+      saveProjectRecord({
+        date: d.toISOString(),
+        dateLabel: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }),
+        nom: sess.nom, prenom: sess.prenom, email: sess.email,
+        description: sess.description, gommette: sess.gommette || '',
+        selected: sess.deck.filter((c) => c.selected).map((c) => c.def.title),
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url; a.download = fname;
@@ -805,65 +873,171 @@ function renderExampleDetail(index) {
   });
 }
 
-function openExample(index, origin) {
-  const ex = EXAMPLES[index];
+/* ouverture d'un paquet de projet (exemple ou idée enregistrée) : cartes + description */
+function openCardsScreen(opts) {
   clearScreen();
   const s = el('div', 'screen example-open');
 
   const header = el('div', 'examples-header');
-  const back = el('button', 'btn btn-ghost', '← Retour');
-  back.addEventListener('click', renderExamples);
-  header.append(back);
+  const backSel = el('button', 'btn btn-ghost', '← Paquets');
+  backSel.addEventListener('click', opts.onBackToSelection);
+  header.append(backSel);
+  if (opts.onBackToMenu) {
+    const backMenu = el('button', 'btn btn-ghost', '⌂ Menu');
+    backMenu.addEventListener('click', opts.onBackToMenu);
+    header.appendChild(backMenu);
+  }
   s.appendChild(header);
 
-  s.appendChild(el('h1', 'example-title', ex.title));
+  if (opts.title) s.appendChild(el('h1', 'example-title', opts.title));
 
   const body = el('div', 'example-body');
   const cardsArea = el('div', 'example-cards');
   const desc = el('div', 'example-desc');
-  desc.innerHTML = `<div class="example-desc-title">Le projet</div><p>${ex.description}</p>`;
+  desc.innerHTML = opts.descHtml;
   body.append(cardsArea, desc);
   s.appendChild(body);
   app.appendChild(s);
 
-  if (origin && origin.rect) {
-    const ghost = ghostPackEl(origin, s.getBoundingClientRect());
+  if (opts.origin && opts.origin.rect) {
+    const ghost = ghostPackEl(opts.origin, s.getBoundingClientRect());
     s.appendChild(ghost);
     setTimeout(() => ghost.remove(), 2000);
   }
 
-  const defs = shuffle(ex.cards.map(cardByTitle).filter(Boolean));
+  const items = shuffle(opts.cards.slice());
   const rect = cardsArea.getBoundingClientRect();
-  const n = defs.length;
-  const perRow = Math.min(3, n);
-  const rows = Math.ceil(n / perRow);
-  const cardW = clamp(Math.min(rect.width / (perRow + 0.4) - 12, (rect.height / (rows + 0.3) - 12) / 1.45), 70, 150);
-  const cardH = cardW * 1.45;
+  const areaW = rect.width, areaH = rect.height;
+  const gap = 10;
 
-  defs.forEach((def, i) => {
-    const col = i % perRow, row = Math.floor(i / perRow);
-    const inRow = Math.min(perRow, n - row * perRow);
-    const cellW = rect.width / perRow;
-    const cellH = rect.height / rows;
-    const fx = (col + 0.5) * cellW - cardW / 2 + (row * 13 % 10) - 5;
-    const fy = (row + 0.5) * cellH - cardH / 2 + ((i * 29) % 10) - 5;
-    const rot = ((i * 31) % 9) - 4;
+  /* taille de base : répartition en lignes qui tient dans la zone */
+  let cardW = 130;
+  const layoutRows = (cw) => {
+    const ch = cw * 1.45;
+    const rowsList = [];
+    let cur = null;
+    for (const it of items) {
+      const isPhoto = typeof it === 'object';
+      const w = isPhoto ? ch : cw;
+      const h = isPhoto ? cw : ch;
+      if (!cur || cur.w + gap + w > areaW) { cur = { cells: [], w: 0, h: 0 }; rowsList.push(cur); }
+      cur.cells.push({ it, isPhoto, w, h });
+      cur.w += (cur.cells.length > 1 ? gap : 0) + w;
+      cur.h = Math.max(cur.h, h);
+    }
+    return rowsList;
+  };
+  const totalH = (rowsList) => rowsList.reduce((s2, r) => s2 + r.h, 0) + gap * (rowsList.length - 1);
+  while (cardW > 55 && totalH(layoutRows(cardW)) > areaH - 8) cardW -= 6;
+  const ch = cardW * 1.45;
 
-    const c = cardFaceEl(def);
-    c.style.width = cardW + 'px';
-    c.style.height = cardH + 'px';
-    c.style.position = 'absolute';
-    c.style.left = '0'; c.style.top = '0';
-    c._x = fx; c._y = fy; c._rot = rot; c._scale = 1;
-    cardsArea.appendChild(c);
-    attachCardGestures(c, c, () => showCardModal(def));
-    const from = origin
-      ? { x: origin.x - rect.left - cardW / 2, y: origin.y - rect.top - cardH / 2 }
-      : { x: rect.width / 2 - cardW / 2, y: rect.height * 0.2 };
-    burstTo(c, from, { x: fx, y: fy }, i, rot);
+  let yy = Math.max(4, (areaH - totalH(layoutRows(cardW))) / 2);
+  let idx = 0;
+  for (const r of layoutRows(cardW)) {
+    let xx = Math.max(0, (areaW - r.w) / 2);
+    for (const cell of r.cells) {
+      const rot = ((idx * 31) % 9) - 4;
+      const c = cell.isPhoto ? photoCardEl(cell.it.photo) : cardFaceEl(cardByTitle(cell.it));
+      c.style.width = cell.w + 'px';
+      c.style.height = cell.h + 'px';
+      c.style.position = 'absolute';
+      c.style.left = '0'; c.style.top = '0';
+      c._x = xx; c._y = yy + (r.h - cell.h) / 2; c._rot = rot; c._scale = 1;
+      cardsArea.appendChild(c);
+      if (cell.isPhoto) attachCardGestures(c, c, () => showPhotoModal(cell.it.photo));
+      else attachCardGestures(c, c, () => showCardModal(cardByTitle(cell.it)));
+      const from = opts.origin
+        ? { x: opts.origin.x - rect.left - cell.w / 2, y: opts.origin.y - rect.top - cell.h / 2 }
+        : { x: areaW / 2, y: areaH * 0.2 };
+      burstTo(c, from, { x: c._x, y: c._y }, idx, rot);
+      xx += cell.w + gap;
+      idx++;
+    }
+    yy += r.h + gap;
+  }
+}
+
+function openExample(index, origin) {
+  const ex = EXAMPLES[index];
+  openCardsScreen({
+    cards: ex.cards,
+    title: ex.title,
+    descHtml: `<div class="example-desc-title">Le projet</div><p>${ex.description}</p>`,
+    origin,
+    onBackToSelection: renderExamples,
   });
 }
 
+/* ============================================================
+   ÉCRAN : DÉCOUVRIR LES AUTRES IDÉES
+   ============================================================ */
+
+function renderIdeas() {
+  clearScreen();
+  const saved = getSavedProjects();
+  const s = el('div', 'screen examples-screen');
+
+  const header = el('div', 'examples-header');
+  const back = el('button', 'btn btn-ghost', '← Retour');
+  back.addEventListener('click', renderMenu);
+  header.append(back, el('h1', '', 'Les idées des autres participants'));
+  s.appendChild(header);
+
+  const grid = el('div', 'examples-grid ideas-grid');
+  saved.forEach((p, i) => {
+    const item = el('div', 'example-item');
+    const pk = packEl('small');
+    pk.addEventListener('click', () => {
+      const pr = pk.getBoundingClientRect();
+      openSavedProject(i, { x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: true });
+    });
+    item.appendChild(pk);
+    grid.appendChild(item);
+  });
+  s.appendChild(grid);
+  app.appendChild(s);
+}
+
+function openSavedProject(index, origin) {
+  const p = getSavedProjects()[index];
+  if (!p) { renderIdeas(); return; }
+  openCardsScreen({
+    cards: (p.selected || []).map(cardByTitle).filter(Boolean),
+    descHtml:
+      `<div class="example-desc-title">Le projet</div>` +
+      `<p>${p.description || '<em>Aucune description saisie</em>'}</p>` +
+      (p.gommette ? `<p class="gommette-recap">📍 Gommette n° ${p.gommette}</p>` : '') +
+      (p.dateLabel ? `<p class="idea-date">Enregistré le ${p.dateLabel}</p>` : ''),
+    origin,
+    onBackToSelection: renderIdeas,
+    onBackToMenu: renderMenu,
+  });
+}
+
+/* ---------- orientation : paysage obligatoire ----------
+   Détection en JavaScript (dimensions réelles du viewport) plutôt que le
+   media query CSS (orientation:) : sur plusieurs navigateurs mobiles
+   (WebView, Samsung Internet, zoom « site desktop »...) le media query
+   reste bloqué en portrait même après rotation de l'appareil. */
+
+function updateOrientation() {
+  const portrait = window.innerHeight > window.innerWidth;
+  document.body.classList.toggle('is-portrait', portrait);
+}
+
+window.addEventListener('resize', updateOrientation);
+window.addEventListener('orientationchange', () => {
+  updateOrientation();
+  /* certains navigateurs signalent des dimensions périmées juste après
+     l'événement : on re-vérifie après un court délai */
+  setTimeout(updateOrientation, 80);
+  setTimeout(updateOrientation, 400);
+});
+try {
+  window.matchMedia('(orientation: portrait)').addEventListener('change', updateOrientation);
+} catch (e) { /* ancien navigateur : resize suffit */ }
+
 /* ---------- démarrage ---------- */
 
+updateOrientation();
 renderMenu();

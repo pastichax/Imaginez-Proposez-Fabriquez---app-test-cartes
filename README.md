@@ -15,53 +15,115 @@ python3 -m http.server 8080
 npx serve .
 ```
 
-Puis ouvrir `http://<adresse>:8080` sur la tablette/le téléphone.
+Puis ouvrir `http://<adresse>:8080` sur la tablette/le téléphone (ou sur PC :
+l'application fonctionne aussi à la souris — glisser pour découper ou déplacer
+les cartes, molette/pression pour le reste).
 Astuce : « Ajouter à l'écran d'accueil » pour un usage plein écran comme une app.
 
 L'application fonctionne entièrement hors ligne (aucun CDN, génération XLSX locale).
+Le mode paysage est imposé : un message invite à tourner l'appareil en mode portrait
+(détection fiable par JavaScript, mise à jour à chaque rotation).
+
+## Menu principal
+
+- **Exemples** — paquets de projets témoin, à ouvrir et découvrir.
+- **Lancer la session** — parcours en 5 étapes décrit ci-dessous.
+- **Découvrir les autres idées** — paquets correspondant aux projets enregistrés
+  précédemment sur l'appareil (stockage local). Tant qu'aucun projet n'a été
+  enregistré, le bouton est désactivé avec le sous-titre
+  « Pas encore d'idée... Proposez la vôtre ! ». Les paquets n'ont pas de titre ;
+  une fois ouvert, un projet affiche ses cartes, sa description, sa gommette
+  éventuelle et sa date. Boutons « ← Paquets » (retour à la sélection) et
+  « ⌂ Menu ».
 
 ## Déroulé d'une session (5 étapes)
 
+Un bouton « ← Retour » permet de revenir à l'étape précédente à partir de la
+2e étape ; les textes saisis sont conservés quand on revient en arrière puis
+avance à nouveau.
+
 1. **Ouvrir le paquet** — paquet « booster » 3D à bords crantés (foil, bandes, logo) ;
-   manipulation libre au
-   doigt, puis découpe le long de la ligne brillante (dans les deux sens) : la partie
-   découpée s'écarte progressivement, puis la partie supérieure s'envole et les cartes
-   jaillissent vers le haut tandis que le paquet quitte l'écran.
-2. **Découvrir les cartes** — les cartes se déposent en trois groupes selon leur couleur :
-   « Quoi » (dos rouge), « Où » (dos vert), « Avec / Pour qui » (dos bleu) ; l'ordre à
-   l'intérieur de chaque groupe est aléatoire. Déplacement au glisser, zoom à deux
-   doigts, tap pour agrandir.
+   manipulation libre au doigt, puis découpe le long de la ligne brillante (dans les
+   deux sens) : la partie découpée s'écarte progressivement, puis la partie supérieure
+   s'envole et les cartes jaillissent vers le haut tandis que le paquet quitte l'écran.
+   Consigne rappelée en bas de l'écran : « Découpez le long de la ligne pour ouvrir
+   le paquet ».
+2. **Découvrir les cartes** — les cartes se déposent en trois groupes selon leur
+   couleur : « Quoi » (dos rouge), « Où » (dos vert), « Avec / Pour qui » (dos bleu) ;
+   l'ordre à l'intérieur de chaque groupe est aléatoire. Déplacement au glisser,
+   zoom à deux doigts, tap pour agrandir.
 3. **Choisir sa main** — une pochette s'ouvre sur le côté ; on y dépose les cartes
    voulues (autant que souhaité) et on peut les en retirer. Bouton « Mon choix est fait ».
-4. **Décrire son idée** — les cartes choisies en vignettes en haut (tap pour consulter),
-   champ texte clavier en dessous.
+4. **Décrire son idée** — les cartes choisies en vignettes en haut (tap pour
+   consulter), champ texte clavier en dessous, puis un second champ petit pour le
+   numéro de gommette : « Si vous avez en tête un endroit précis, posez une gommette
+   sur la carte, numérotez-la et indiquez ici le numéro de la gommette ».
 5. **Finaliser** — nom, prénom, adresse mail (facultatifs), puis « Enregistrer mon
-   projet » : génération d'un fichier XLSX (cartes sélectionnées, description,
-   coordonnées, date) téléchargé sur l'appareil, puis retour au menu.
+   projet » : génération d'un fichier XLSX téléchargé sur l'appareil, puis retour au menu.
+
+## Les 36 cartes
+
+- **Quoi (11)** : Jouer, Jardiner, Profiter du paysage, Se poser et discuter,
+  Faire du sport ou bouger, Se reposer, Exposer des oeuvres d'art,
+  Se souvenir ou apprendre l'histoire, Protéger la nature, Apprendre des choses, Joker.
+- **Où (13)** : Pied d'immeuble, Parc urbain, Espace naturel, Jardin partagé, Friche,
+  Place, Trottoir ou bord de route, Joker, Aire de jeux, Parking,
+  Zone d'activité économique ou zone commerciale, Cimetière, Chemin.
+- **Avec / Pour qui (12)** : Association, Riverains, Commerçants, Entreprises,
+  Usagers d'un lieu ou d'un équipement, Commune ou métropole, Autre acteur public,
+  Jeunes, Personnes âgées, Personnes isolées, Salariés, Joker.
+
+Chaque carte a un pictogramme SVG coloré correspondant à son titre.
 
 ## Exemples
 
-Le menu « Exemples » propose 3 paquets scellés. On en sélectionne un, on le découpe le
-long de la ligne brillante : les cartes sortent dans un ordre aléatoire et se disposent à
-l'écran, avec le titre du projet en haut et sa description dans un encadré à côté.
-Bouton « Retour » vers la sélection, puis vers le menu principal.
+Le menu « Exemples » propose 2 paquets scellés :
+
+1. **Des prises d'escalade sur un bord de route** (via ferrata sur un mur soutenant
+   une route) — 5 cartes + 2 photos.
+2. **Un parc sur le terrain d'une ancienne piscine** — 7 cartes + 3 photos.
+
+Les **cartes photos** (format paysage, contour rose, sans texte) n'apparaissent que
+dans les paquets des exemples ; un tap les affiche en grand.
+
+On sélectionne un paquet, on le découpe le long de la ligne brillante : les cartes
+sortent dans un ordre aléatoire et se disposent à l'écran, avec le titre du projet
+en haut et sa description dans un encadré à côté. Boutons de retour vers la
+sélection, puis vers le menu principal.
+
+## Fichier XLSX généré
+
+Deux lignes :
+
+- **Ligne 1 (en-têtes)** : Date et heure d'édition · Nom · Prénom · Adresse mail ·
+  Description du projet · Numéro de gommette · puis toutes les cartes, une par case,
+  dans l'ordre quoi → où → avec/pour qui.
+- **Ligne 2 (données)** : date et heure de création du fichier, données saisies par
+  le joueur, puis `1` sous chaque carte sélectionnée (cases vides sinon).
+
+En parallèle, chaque projet enregistré est mémorisé localement (localStorage) et
+devient consultable via « Découvrir les autres idées ».
 
 ## Structure
 
 ```
-index.html          Page unique
-css/style.css       Styles (paysage, tactile, paquet 3D, pochette)
-js/cards.js         Données des 29 cartes, pictogrammes SVG, 3 exemples
-js/xlsx.js          Générateur XLSX autonome (ZIP + Office Open XML, sans dépendance)
-js/app.js           Navigation, gestes (glisser, pincer, swipe), écrans
-assets/logo.png     Logo « Imaginez / Proposez / Fabriquez »
+index.html            Page unique
+css/style.css         Styles (paysage, tactile, paquet 3D, pochette, cartes photos)
+js/cards.js           Données des 36 cartes, pictogrammes SVG, 2 exemples + photos
+js/xlsx.js            Générateur XLSX autonome (ZIP + Office Open XML, sans dépendance)
+js/app.js             Navigation, gestes (glisser, pincer, découpe), écrans
+assets/logo.png       Logo « Imaginez / Proposez / Fabriquez »
+assets/photos/        Photos des exemples (cartes photo paysage, contour rose)
+test/e2e.test.js      Test fonctionnel headless (jsdom)
 ```
 
 ## Tests
 
-Un test fonctionnel headless (jsdom) couvre le parcours complet : menu → session
-(5 étapes, glisser/déposer dans la pochette, retrait) → génération et contenu du XLSX →
-retour menu → exemples.
+Un test fonctionnel headless (jsdom) couvre le parcours complet : données des cartes
+et des exemples, détection d'orientation, menu (3e option désactivée/activée),
+session (5 étapes, découpe du paquet, glisser/déposer dans la pochette, retour,
+persistance des textes), contenu du XLSX (2 lignes), idées enregistrées et exemples
+(photos incluses).
 
 ```bash
 npm i jsdom && node test/e2e.test.js   # depuis la racine du projet

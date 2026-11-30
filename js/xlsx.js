@@ -106,17 +106,21 @@ function colLetter(n) {
 }
 
 /* rows : tableau de lignes ; chaque ligne est un tableau de cellules.
-   Une cellule est une chaîne ou { v: texte, s: style } avec
-   s = 0 normal, 1 titre, 2 libellé, 3 texte enveloppé. */
+   Une cellule est une chaîne, un nombre, ou { v: valeur, s: style } avec
+   s = 0 normal, 1 titre, 2 libellé, 3 texte enveloppé.
+   Les nombres sont écrits comme cellules numériques (<c r=".."><v>1</v></c>). */
 function buildXlsx(rows) {
   const sheetRows = rows
     .map((cells, r) => {
       const cs = cells
         .map((cell, c) => {
           const ref = colLetter(c + 1) + (r + 1);
-          const v = typeof cell === 'object' ? cell.v : cell;
-          const s = typeof cell === 'object' && cell.s ? ` s="${cell.s}"` : '';
+          const v = typeof cell === 'object' && cell !== null ? cell.v : cell;
+          const s = typeof cell === 'object' && cell !== null && cell.s ? ` s="${cell.s}"` : '';
           if (v === '' || v == null) return '';
+          if (typeof v === 'number' && isFinite(v)) {
+            return `<c r="${ref}"${s}><v>${v}</v></c>`;
+          }
           return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xmlEscape(v)}</t></is></c>`;
         })
         .join('');
@@ -128,8 +132,11 @@ function buildXlsx(rows) {
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<cols>' +
-    '<col min="1" max="1" width="34" customWidth="1"/>' +
-    '<col min="2" max="2" width="95" customWidth="1"/>' +
+    '<col min="1" max="1" width="22" customWidth="1"/>' +
+    '<col min="2" max="4" width="18" customWidth="1"/>' +
+    '<col min="5" max="5" width="60" customWidth="1"/>' +
+    '<col min="6" max="6" width="18" customWidth="1"/>' +
+    '<col min="7" max="60" width="16" customWidth="1"/>' +
     '</cols>' +
     `<sheetData>${sheetRows}</sheetData>` +
     '</worksheet>';
@@ -199,27 +206,42 @@ function buildXlsx(rows) {
   return zipSync(files);
 }
 
-/* Construit les lignes du fichier projet à partir de la session. */
+/* Construit les lignes du fichier projet à partir de la session.
+   Format demandé : 2 lignes.
+   - Ligne 1 (en-têtes, style 2) : Date et heure d'édition, Nom, Prénom,
+     Adresse mail, Description du projet, Numéro de gommette, puis toutes
+     les cartes une par case (quoi, puis où, puis avec/pour qui).
+   - Ligne 2 (données) : date et heure de création du fichier, données du
+     joueur, puis 1 sous chaque carte sélectionnée (vide sinon). */
 function buildProjectRows(session) {
-  const sel = session.deck.filter((c) => c.selected);
-  const titles = (t) => sel.filter((c) => c.def.type === t).map((c) => c.def.title);
+  const selTitles = new Set(session.deck.filter((c) => c.selected).map((c) => c.def.title));
   const d = new Date();
-  const dateStr = d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) +
-    ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const pad = (x) => String(x).padStart(2, '0');
+  const dateStr = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` +
+    ` ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
-  const rows = [
-    [{ v: 'Imaginez, Proposez, Fabriquez', s: 1 }],
-    [{ v: "Projet imaginé lors d'un atelier cartes — " + dateStr, s: 0 }],
-    [],
-    [{ v: 'Cartes « Quoi »', s: 2 }, { v: titles('quoi').join(' · '), s: 3 }],
-    [{ v: 'Cartes « Où »', s: 2 }, { v: titles('ou').join(' · '), s: 3 }],
-    [{ v: 'Cartes « Avec / Pour qui »', s: 2 }, { v: titles('qui').join(' · '), s: 3 }],
-    [],
-    [{ v: 'Description du projet', s: 2 }, { v: session.description, s: 3 }],
-    [],
-    [{ v: 'Nom', s: 2 }, { v: session.nom || '', s: 0 }],
-    [{ v: 'Prénom', s: 2 }, { v: session.prenom || '', s: 0 }],
-    [{ v: 'Adresse mail', s: 2 }, { v: session.email || '', s: 0 }],
+  const headers = [
+    "Date et heure d'édition",
+    'Nom',
+    'Prénom',
+    'Adresse mail',
+    'Description du projet',
+    'Numéro de gommette',
+    ...CARDS.map((c) => c.title),
   ];
-  return rows;
+
+  const values = [
+    dateStr,
+    session.nom || '',
+    session.prenom || '',
+    session.email || '',
+    session.description || '',
+    session.gommette || '',
+    ...CARDS.map((c) => (selTitles.has(c.title) ? 1 : '')),
+  ];
+
+  return [
+    headers.map((h) => ({ v: h, s: 2 })),
+    values,
+  ];
 }
