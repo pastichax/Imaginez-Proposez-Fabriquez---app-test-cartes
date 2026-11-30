@@ -48,21 +48,37 @@
             'padding:14px 18px;font-size:15px;line-height:1.5;border-bottom:3px solid #b3261e;';
           document.body.appendChild(el);
         }
-        el.textContent = msg;
+        var line = document.createElement('div');
+        line.textContent = msg;
+        el.appendChild(line);
       }
+      window.showBootError = showBootError;
       window.addEventListener('error', function (e) {
         var msg = e.message;
         if (!msg && e.target && e.target.tagName) {
-          msg = 'Fichier introuvable : ' + (e.target.src || e.target.href || e.target.tagName);
+          msg = 'Fichier introuvable ou bloqué : ' + (e.target.src || e.target.href || e.target.tagName);
         }
         if (msg) showBootError("Erreur de chargement de l'application : " + msg);
       }, true);
       window.addEventListener('load', function () {
         setTimeout(function () {
           var appEl = document.getElementById('app');
-          if (appEl && !appEl.firstChild) {
-            showBootError("L'application n'a pas démarré. Ouvrez le dossier complet " +
-              "(index.html + css/ + js/ + assets/) avec Chrome, ou servez-la depuis une adresse http.");
+          if (appEl && !appEl.firstChild && !window.__IPF_STARTED) {
+            var proto = window.location.protocol;
+            if (proto === 'content:') {
+              showBootError("Chrome a bloqué les fichiers js/ et css/ : la page a été ouverte depuis " +
+                "les Téléchargements Android (content://). Servez l'app depuis une adresse http " +
+                "(voir le README) au lieu d'ouvrir le fichier téléchargé.");
+            } else if (proto === 'file:') {
+              showBootError("Les fichiers js/ et css/ n'ont pas été chargés. Vérifiez que le dossier " +
+                "complet est présent (index.html + css/ + js/ + assets/) ; sur téléphone, certains " +
+                "navigateurs bloquent aussi les scripts locaux : préférez une adresse http.");
+            } else {
+              showBootError("L'application n'a pas démarré : les fichiers js/ n'ont pas été chargés. " +
+                "Ouvrez le dossier complet (index.html + css/ + js/ + assets/).");
+            }
+          } else if (appEl && !appEl.firstChild && window.__IPF_STARTED) {
+            showBootError("Erreur interne au démarrage de l'application.");
           }
         }, 1200);
       });
