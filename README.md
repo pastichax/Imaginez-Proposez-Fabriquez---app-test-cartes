@@ -22,7 +22,14 @@ Astuce : « Ajouter à l'écran d'accueil » pour un usage plein écran comme un
 
 L'application fonctionne entièrement hors ligne (aucun CDN, génération XLSX locale).
 Le mode paysage est imposé : un message invite à tourner l'appareil en mode portrait
-(détection fiable par JavaScript, mise à jour à chaque rotation).
+(détection fiable par JavaScript, mise à jour à chaque rotation), avec un bouton
+« Utiliser quand même » en filet de sécurité.
+
+**Compatibilité** : le code JavaScript est vérifié compatible ES2016 (Chrome 53+,
+Safari 11+ environ) pour ne pas laisser les smartphones anciens sur un écran blanc.
+Si un problème survient malgré tout, un bandeau d'erreur lisible s'affiche au lieu
+d'une page vide (y compris si `index.html` est ouvert sans son dossier `css/`/`js/`/`assets/`).
+Un test vérifie la compatibilité de syntaxe à chaque exécution (parseur acorn ES2016).
 
 ## Menu principal
 

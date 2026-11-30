@@ -91,6 +91,19 @@ const setViewport = (wd, ht) => {
 
   ok(d.querySelector('.menu-screen') !== null, 'menu affiché');
   ok(d.querySelector('.menu-logo img') !== null, 'logo sur le menu');
+
+  /* ---------- compatibilité navigateurs anciens ---------- */
+
+  try {
+    const acorn = require('acorn');
+    for (const f of ['js/cards.js', 'js/xlsx.js', 'js/app.js']) {
+      let okS = true, msg = '';
+      try { acorn.parse(fs.readFileSync(ROOT + '/' + f, 'utf8'), { ecmaVersion: 2016 }); }
+      catch (e) { okS = false; msg = e.message; }
+      ok(okS, 'syntaxe compatible ES2016 : ' + f + (okS ? '' : ' — ' + msg));
+    }
+  } catch (e) { console.log('SKIP - acorn non installé, vérification de syntaxe ignorée'); }
+  ok(html.includes('boot-error') && html.includes("pas démarré"), 'garde anti-écran blanc inline dans index.html');
   const b3before = [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Découvrir les autres idées'));
   ok(b3before !== undefined, '3e option « Découvrir les autres idées » dans le menu');
   ok(b3before.disabled === true, '3e option désactivée avant toute sauvegarde');
