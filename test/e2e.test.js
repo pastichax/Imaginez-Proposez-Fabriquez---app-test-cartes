@@ -11,6 +11,7 @@ const d = w.document;
 
 w.TextEncoder = require('util').TextEncoder;
 w.TextDecoder = require('util').TextDecoder;
+let savedBlobs = [];
 w.URL.createObjectURL = (blob) => { savedBlobs.push(blob); return 'blob:fake-' + Math.random(); };
 w.URL.revokeObjectURL = () => {};
 w.Element.prototype.setPointerCapture = function () {};
@@ -18,7 +19,6 @@ w.Element.prototype.releasePointerCapture = function () {};
 w.Element.prototype.getBoundingClientRect = function () {
   return { left: 0, top: 0, right: 1000, bottom: 600, width: 1000, height: 600, x: 0, y: 0 };
 };
-let savedBlobs = [];
 w.HTMLAnchorElement.prototype.click = function () {};
 
 let pass = 0, fail = 0;
@@ -35,23 +35,62 @@ function ptr(el, type, x, y, id = 1) {
   el.dispatchEvent(e);
 }
 
+const setViewport = (wd, ht) => {
+  Object.defineProperty(w, 'innerWidth', { value: wd, configurable: true });
+  Object.defineProperty(w, 'innerHeight', { value: ht, configurable: true });
+};
+
 (async () => {
   const all = ['cards.js', 'xlsx.js', 'app.js']
     .map((f) => fs.readFileSync(ROOT + '/js/' + f, 'utf8'))
-    .join('\n;\n') + '\n;window.__T = { CARDS, EXAMPLES, PICTOS, state, buildXlsx };';
+    .join('\n;\n') + '\n;window.__T = { CARDS, EXAMPLES, PICTOS, CARD_TYPES, state, buildXlsx, buildProjectRows };';
   w.eval(all);
   const T = w.__T;
 
-  ok(d.querySelector('.menu-screen') !== null, 'menu affiché');
-  ok(d.querySelector('.menu-logo img') !== null, 'logo sur le menu');
-  ok(T.CARDS.length === 29, '29 cartes définies');
+  /* ---------- données ---------- */
+
+  ok(T.CARDS.length === 36, '36 cartes définies');
   ok(T.CARDS.filter((c) => c.type === 'quoi').length === 11, '11 cartes Quoi');
-  ok(T.CARDS.filter((c) => c.type === 'ou').length === 8, '8 cartes Où');
-  ok(T.CARDS.filter((c) => c.type === 'qui').length === 10, '10 cartes Avec/Pour qui');
-  ok(T.EXAMPLES.length === 3, '3 exemples définis');
+  ok(T.CARDS.filter((c) => c.type === 'ou').length === 13, '13 cartes Où');
+  ok(T.CARDS.filter((c) => c.type === 'qui').length === 12, '12 cartes Avec/Pour qui');
+  ok(!T.CARDS.some((c) => c.title === 'Autre' || c.title === 'Autre idée de projet'), '"Autre" et "Autre idée de projet" supprimées');
+  ok(['quoi', 'ou', 'qui'].every((t) => T.CARDS.some((c) => c.type === t && c.title === 'Joker')), 'une carte Joker dans chacune des 3 catégories');
+  ['Aire de jeux', 'Parking', "Zone d'activité économique ou zone commerciale", 'Cimetière', 'Chemin'].forEach((t) =>
+    ok(T.CARDS.some((c) => c.title === t && c.type === 'ou'), 'carte Où « ' + t + ' »'));
+  ok(T.CARDS.some((c) => c.title === 'Salariés' && c.type === 'qui'), 'carte Qui « Salariés »');
   ok(T.CARDS.every((c) => T.PICTOS[c.title]), 'chaque carte a un pictogramme');
 
-  // session
+  ok(T.EXAMPLES.length === 2, '2 exemples définis');
+  const ex1 = T.EXAMPLES[0], ex2 = T.EXAMPLES[1];
+  ok(ex1.cards.filter((c) => typeof c === 'string').length === 5 && ex1.cards.filter((c) => typeof c === 'object').length === 2, 'exemple 1 : 5 cartes + 2 photos');
+  ok(ex2.cards.filter((c) => typeof c === 'string').length === 7 && ex2.cards.filter((c) => typeof c === 'object').length === 3, 'exemple 2 : 7 cartes + 3 photos');
+  ok(JSON.stringify(ex1.cards.filter((c) => typeof c === 'object').map((c) => c.photo)) === JSON.stringify(['assets/photos/photo1.jpg', 'assets/photos/photo5.jpg']), 'exemple 1 : photos 1 et 5');
+  ok(JSON.stringify(ex2.cards.filter((c) => typeof c === 'object').map((c) => c.photo)) === JSON.stringify(['assets/photos/photo2.jpg', 'assets/photos/photo3.jpg', 'assets/photos/photo4.jpg']), 'exemple 2 : photos 2, 3 et 4');
+  ok(ex1.description.includes('via Ferrata'), "nouveau texte de l'exemple 1");
+  ok(ex2.description.includes('ancienne piscine'), "nouveau texte de l'exemple 2");
+  ok([1, 2, 3, 4, 5].every((n) => fs.existsSync(ROOT + '/assets/photos/photo' + n + '.jpg')), 'les 5 fichiers photos sont présents');
+
+  /* ---------- orientation (bug corrigé) ---------- */
+
+  ok(d.body.classList.contains('is-portrait') === false, 'paysage par défaut : overlay caché (classe is-portrait absente)');
+  setViewport(768, 1024);
+  w.dispatchEvent(new w.Event('resize'));
+  ok(d.body.classList.contains('is-portrait') === true, 'portrait détecté après rotation (classe is-portrait ajoutée)');
+  setViewport(1024, 768);
+  w.dispatchEvent(new w.Event('resize'));
+  ok(d.body.classList.contains('is-portrait') === false, 'retour en paysage : overlay de nouveau caché');
+
+  /* ---------- menu ---------- */
+
+  ok(d.querySelector('.menu-screen') !== null, 'menu affiché');
+  ok(d.querySelector('.menu-logo img') !== null, 'logo sur le menu');
+  const b3before = [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Découvrir les autres idées'));
+  ok(b3before !== undefined, '3e option « Découvrir les autres idées » dans le menu');
+  ok(b3before.disabled === true, '3e option désactivée avant toute sauvegarde');
+  ok(b3before.textContent.includes("Pas encore d'idée... Proposez la vôtre !"), 'sous-titre « Pas encore d\'idée... Proposez la vôtre ! »');
+
+  /* ---------- session ---------- */
+
   [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Lancer la session')).click();
   ok(d.querySelector('.step1') !== null, 'étape 1 atteinte');
   const pack = d.querySelector('.pack');
@@ -61,7 +100,7 @@ function ptr(el, type, x, y, id = 1) {
   ok((d.querySelector('.pack-body').style.clipPath || '').includes('polygon'), 'forme booster (bords crantés)');
   ok(d.querySelector('.pack-band') !== null && d.querySelector('.pack-band.band-bottom') !== null, 'bandes du booster');
   const instr = d.querySelector('.step1 .pack-instruction');
-  ok(instr !== null && instr.textContent === 'Découpez le long de la ligne pour ouvrir le paquet', 'consigne en bas de l\'écran d\'ouverture');
+  ok(instr !== null && instr.textContent === 'Découpez le long de la ligne pour ouvrir le paquet', "consigne en bas de l'écran d'ouverture");
   ok(d.querySelector('.pack-seal') === null && d.querySelector('.pack-hint') === null, 'ni bande hachurée ni consigne sur le paquet');
 
   // manipulation sans ouverture
@@ -77,9 +116,9 @@ function ptr(el, type, x, y, id = 1) {
   ptr(pack, 'pointerup', 300, 200);
   await sleep(800);
   ok(d.querySelector('.step23') !== null, 'étape 2 : cartes révélées');
-  ok(d.querySelector('.pack.ghost') !== null, 'paquet fantôme qui quitte l\'écran');
-  ok(d.querySelectorAll('.cards-table .card').length === 29, '29 cartes sur la table');
-  ok(d.querySelectorAll('.card-picto svg').length === 29, '29 pictogrammes');
+  ok(d.querySelector('.pack.ghost') !== null, "paquet fantôme qui quitte l'écran");
+  ok(d.querySelectorAll('.cards-table .card').length === 36, '36 cartes sur la table');
+  ok(d.querySelectorAll('.card-picto svg').length === 36, '36 pictogrammes');
   ok(d.querySelectorAll('.group-label').length === 3, '3 libellés de groupes');
   const padZ = 14, zwZ = (1000 - padZ * 4) / 3;
   const inZone = (x, gi) => x >= padZ + gi * (zwZ + padZ) - 12 && x <= padZ + gi * (zwZ + padZ) + zwZ + 12;
@@ -87,9 +126,23 @@ function ptr(el, type, x, y, id = 1) {
     T.state.session.deck.filter((c) => c.def.type === tp).every((c) => inZone(c._x, gi)));
   ok(groupedOk, 'cartes déposées en 3 groupes par couleur');
   const orders = JSON.stringify(T.state.session.deck.map((c) => c.def.title));
-  ok(!orders.startsWith('["Jouer'), 'ordre aléatoire à l\'intérieur des groupes');
+  ok(!orders.startsWith('["Jouer'), "ordre aléatoire à l'intérieur des groupes");
 
-  // déplacer une carte
+  // bouton Retour dès la 2e étape
+  const backStep2 = [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Retour'));
+  ok(backStep2 !== undefined, 'bouton Retour présent dès la 2e étape');
+  backStep2.click();
+  ok(d.querySelector('.step1') !== null, 'Retour (étape 2) → étape 1');
+
+  // re-découpe puis déplacement d'une carte
+  const pack2 = d.querySelector('.pack');
+  ptr(pack2, 'pointerdown', 500, 200);
+  ptr(pack2, 'pointermove', 400, 200);
+  ptr(pack2, 'pointermove', 300, 200);
+  ptr(pack2, 'pointerup', 300, 200);
+  await sleep(800);
+  ok(d.querySelector('.step23') !== null, 'ré-ouverture du paquet après retour');
+
   const c0 = d.querySelectorAll('.cards-table .card')[0];
   ptr(c0, 'pointerdown', 100, 100);
   ptr(c0, 'pointermove', 160, 160);
@@ -124,7 +177,7 @@ function ptr(el, type, x, y, id = 1) {
 
   d.querySelector('.mini-remove').click();
   await sleep(100);
-  ok(d.querySelector('.pocket-count').textContent.startsWith('2'), 'retrait d\'une carte de la pochette');
+  ok(d.querySelector('.pocket-count').textContent.startsWith('2'), "retrait d'une carte de la pochette");
   await dropToPocket(0);
   ok(d.querySelector('.pocket-count').textContent.startsWith('3'), 're-dépôt dans la pochette');
 
@@ -133,13 +186,30 @@ function ptr(el, type, x, y, id = 1) {
   ok(d.querySelectorAll('.thumb').length === 3, '3 vignettes en haut');
 
   d.querySelector('.thumb').click();
-  ok(d.querySelector('.modal-overlay .card-big') !== null, 'consultation d\'une carte sélectionnée');
+  ok(d.querySelector('.modal-overlay .card-big') !== null, "consultation d'une carte sélectionnée");
   d.querySelector('.modal-overlay').click();
+
+  const gomTitle = d.querySelector('.gommette-title');
+  ok(gomTitle !== null && gomTitle.textContent.includes('posez une gommette sur la carte, numérotez-la et indiquez ici le numéro de la gommette'), 'titre exact du champ gommette');
+  const gom = d.querySelector('.gommette-input');
+  ok(gom !== null, 'second champ de texte (gommette) présent');
 
   const ta = d.querySelector('.idea-input');
   ta.value = 'Je souhaite un parcours de santé accessible près de chez moi.';
   ta.dispatchEvent(new w.Event('input', { bubbles: true }));
+  gom.value = '7';
+  gom.dispatchEvent(new w.Event('input', { bubbles: true }));
   ok(T.state.session.description.includes('parcours de santé'), 'texte de description enregistré');
+  ok(T.state.session.gommette === '7', 'numéro de gommette enregistré');
+
+  // Retour depuis l'étape 4 → pochette, puis retour à l'étape 4 : textes conservés
+  [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Retour')).click();
+  ok(d.querySelector('.step23') !== null && d.querySelector('.pocket.open') !== null, "Retour depuis l'étape 4 → étape 3 (pochette)");
+  ok(T.state.session.deck.filter((c) => c.selected).length === 3, 'sélection conservée après retour');
+  [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Mon choix est fait')).click();
+  ok(d.querySelector('.step4') !== null, "retour à l'étape 4");
+  ok(d.querySelector('.idea-input').value.includes('parcours de santé'), "description conservée en revenant à l'étape 4");
+  ok(d.querySelector('.gommette-input').value === '7', "numéro de gommette conservé en revenant à l'étape 4");
 
   [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Continuer')).click();
   ok(d.querySelector('.step5') !== null, 'étape 5 : finalisation');
@@ -154,8 +224,23 @@ function ptr(el, type, x, y, id = 1) {
   fields[2].dispatchEvent(new w.Event('input', { bubbles: true }));
   ok(T.state.session.nom === 'Dupont' && T.state.session.prenom === 'Marie' && T.state.session.email === 'marie.dupont@example.fr', 'coordonnées enregistrées');
 
+  /* ---------- XLSX : nouveau format 2 lignes ---------- */
+
+  const rows = T.buildProjectRows(T.state.session);
+  ok(rows.length === 2, 'XLSX : 2 lignes');
+  const heads = ["Date et heure d'édition", 'Nom', 'Prénom', 'Adresse mail', 'Description du projet', 'Numéro de gommette'];
+  ok(heads.every((h, i) => rows[0][i].v === h), 'en-têtes exacts sur la ligne 1');
+  ok(rows[0].length === 6 + T.CARDS.length, "une colonne par carte + 6 champs d'en-tête");
+  ok(T.CARDS.every((c, i) => rows[0][6 + i].v === c.title), "cartes listées une par case dans l'ordre quoi → où → qui");
+  ok(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(rows[1][0]), 'ligne 2 : date et heure de création');
+  ok(rows[1][1] === 'Dupont' && rows[1][2] === 'Marie' && rows[1][3] === 'marie.dupont@example.fr', 'ligne 2 : coordonnées');
+  ok(rows[1][4] === 'Je souhaite un parcours de santé accessible près de chez moi.', 'ligne 2 : description');
+  ok(rows[1][5] === '7', 'ligne 2 : numéro de gommette');
+  const nSel = T.state.session.deck.filter((c) => c.selected).length;
+  ok(rows[1].slice(6).filter((v) => v === 1).length === nSel && rows[1].slice(6).every((v) => v === 1 || v === ''), 'ligne 2 : « 1 » sous les cartes sélectionnées seulement');
+  ok(rows[1].slice(6).some((v) => typeof v === 'number'), 'les « 1 » sont des cellules numériques');
+
   // sauvegarde XLSX
-  const a = d.createElement('a');
   [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Enregistrer mon projet')).click();
   const saved = savedBlobs[savedBlobs.length - 1];
   ok(saved !== undefined, 'fichier XLSX généré');
@@ -167,32 +252,80 @@ function ptr(el, type, x, y, id = 1) {
   await sleep(3200);
   ok(d.querySelector('.menu-screen') !== null, 'retour automatique au menu');
 
-  // exemples
+  /* ---------- découvrir les autres idées ---------- */
+
+  const b3after = [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Découvrir les autres idées'));
+  ok(b3after !== undefined && b3after.disabled === false, '3e option activée après une sauvegarde');
+  b3after.click();
+  ok(d.querySelector('.examples-screen') !== null, 'écran des idées enregistrées');
+  ok(d.querySelectorAll('.ideas-grid .example-item').length === 1, '1 paquet par projet enregistré');
+  ok(d.querySelectorAll('.ideas-grid .example-label').length === 0, 'paquets sans titre');
+  d.querySelector('.ideas-grid .pack').click();
+  await sleep(100);
+  ok(d.querySelector('.example-open') !== null, 'projet enregistré ouvert');
+  ok(d.querySelector('.example-desc').textContent.includes('parcours de santé'), 'description du projet affichée');
+  ok(d.querySelector('.gommette-recap') !== null && d.querySelector('.gommette-recap').textContent.includes('Gommette n° 7'), 'gommette affichée si renseignée');
+  ok(d.querySelector('.idea-date') !== null, "date d'enregistrement affichée");
+  ok(d.querySelectorAll('.example-cards .card').length === 3, 'cartes sélectionnées disposées');
+  const btnPaquets = [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Paquets'));
+  const btnMenu = [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Menu'));
+  ok(btnPaquets !== undefined && btnMenu !== undefined, 'boutons « ← Paquets » et « ⌂ Menu »');
+  btnPaquets.click();
+  ok(d.querySelector('.examples-screen') !== null, "retour → sélection de paquets d'idées");
+  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
+  ok(d.querySelector('.menu-screen') !== null, 'retour → menu principal');
+
+  /* ---------- exemples ---------- */
+
   [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Exemples')).click();
-  ok(d.querySelectorAll('.examples-screen .example-item').length === 3, '3 paquets d\'exemples');
+  ok(d.querySelectorAll('.examples-screen .example-item').length === 2, "2 paquets d'exemples");
   [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
   ok(d.querySelector('.menu-screen') !== null, 'retour exemples → menu');
 
   [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Exemples')).click();
-  d.querySelectorAll('.example-item .pack')[1].click();
-  ok(d.querySelector('.example-detail') !== null, 'détail de l\'exemple 2');
+  d.querySelectorAll('.example-item .pack')[0].click();
+  ok(d.querySelector('.example-detail') !== null, "détail de l'exemple 1");
   const instrEx = d.querySelector('.example-detail .pack-instruction');
-  ok(instrEx !== null && instrEx.textContent === 'Découpez le long de la ligne pour ouvrir le paquet', 'consigne en bas de l\'écran exemple');
+  ok(instrEx !== null && instrEx.textContent === 'Découpez le long de la ligne pour ouvrir le paquet', "consigne en bas de l'écran exemple");
+  const p1 = d.querySelector('.pack');
+  ptr(p1, 'pointerdown', 500, 200);
+  ptr(p1, 'pointermove', 400, 200);
+  ptr(p1, 'pointermove', 300, 200);
+  ptr(p1, 'pointerup', 300, 200);
+  await sleep(2400);
+  ok(d.querySelector('.example-open') !== null, 'exemple 1 ouvert');
+  ok(d.querySelector('.example-title').textContent.includes("prises d'escalade"), 'titre du projet affiché');
+  ok(d.querySelector('.example-desc').textContent.includes('via Ferrata'), 'description affichée');
+  ok(d.querySelectorAll('.example-cards .card').length === 7, '7 éléments (5 cartes + 2 photos) disposés');
+  ok(d.querySelectorAll('.example-cards .card.photo-card').length === 2, '2 cartes photos avec contour (classe photo-card)');
+  ok(d.querySelectorAll('.example-cards .card.photo-card img').length === 2, 'images des cartes photos présentes');
+
+  // tap sur une photo → modal paysage
+  const photoCard = d.querySelector('.example-cards .card.photo-card');
+  ptr(photoCard, 'pointerdown', 300, 300);
+  ptr(photoCard, 'pointerup', 300, 300);
+  ok(d.querySelector('.modal-overlay .card-big-photo') !== null, 'modal photo plein écran (paysage)');
+  d.querySelector('.modal-overlay').click();
+
+  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Paquets')).click();
+  ok(d.querySelector('.examples-screen') !== null, 'retour → sélection d\'exemples');
+  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
+  ok(d.querySelector('.menu-screen') !== null, 'retour → menu principal');
+
+  // exemple 2
+  [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Exemples')).click();
+  d.querySelectorAll('.example-item .pack')[1].click();
   const p2 = d.querySelector('.pack');
   ptr(p2, 'pointerdown', 500, 200);
   ptr(p2, 'pointermove', 400, 200);
   ptr(p2, 'pointermove', 300, 200);
   ptr(p2, 'pointerup', 300, 200);
   await sleep(2400);
-  ok(d.querySelector('.example-open') !== null, 'exemple ouvert');
-  ok(d.querySelector('.example-title').textContent.length > 5, 'titre du projet affiché');
-  ok(d.querySelector('.example-desc').textContent.includes('Oissel'), 'description affichée');
-  ok(d.querySelectorAll('.example-cards .card').length === 6, '6 cartes de l\'exemple disposées');
-  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
-  ok(d.querySelector('.examples-screen') !== null, 'retour → sélection d\'exemples');
-  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
-  ok(d.querySelector('.menu-screen') !== null, 'retour → menu principal');
+  ok(d.querySelector('.example-open') !== null, 'exemple 2 ouvert');
+  ok(d.querySelector('.example-desc').textContent.includes('ancienne piscine'), "description de l'exemple 2 affichée");
+  ok(d.querySelectorAll('.example-cards .card').length === 10, '10 éléments (7 cartes + 3 photos) disposés');
+  ok(d.querySelectorAll('.example-cards .card.photo-card').length === 3, "3 cartes photos dans l'exemple 2");
 
-  console.log(`\n${pass} PASS / ${fail} FAIL`);
+  console.log('\n' + pass + ' PASS / ' + fail + ' FAIL');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });

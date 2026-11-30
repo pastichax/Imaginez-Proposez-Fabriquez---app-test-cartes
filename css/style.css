@@ -49,9 +49,10 @@ html, body {
   padding-top: 30vh;
 }
 #rotate-overlay small { font-size: 14px; opacity: .7; }
-@media (orientation: portrait) {
-  #rotate-overlay { display: block; }
-}
+/* L'affichage est piloté en JS (classe .is-portrait sur <body>) : le media
+   query (orientation) n'est pas fiable sur tous les navigateurs mobiles
+   (WebView, zoom site desktop...) et peut rester bloqué après rotation. */
+body.is-portrait #rotate-overlay { display: flex; justify-content: center; }
 
 /* ===== boutons ===== */
 
@@ -605,4 +606,83 @@ html, body {
   padding: 14px 20px 22px;
   font-size: 18px;
   color: #5a6b7a;
+}
+
+/* ===== cartes photos (exemples uniquement) ===== */
+
+.card.photo-card {
+  padding: 0;
+  border-top: none;
+  border: 4px solid #ec5f9d;
+  overflow: hidden;
+  background: #fff;
+}
+.card.photo-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+.card-big-photo {
+  width: min(620px, 78vw) !important;
+  height: calc(min(620px, 78vw) / 1.45) !important;
+  z-index: 60;
+}
+
+/* ===== étape 4 : champ gommette ===== */
+
+.gommette-title {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #5a6b7a;
+  line-height: 1.4;
+  max-width: 760px;
+}
+.gommette-input {
+  margin-top: 6px;
+  width: 190px;
+  padding: 7px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  border: 2px solid #c9d4de;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--encre);
+}
+.gommette-input:focus { outline: 2px solid rgba(255, 90, 82, .45); border-color: var(--rouge); }
+.gommette-recap {
+  margin-top: 8px;
+  font-weight: 700;
+  color: var(--rouge);
+  font-size: 16px;
+}
+.idea-date {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #7a8894;
+}
+
+/* ===== menu : 3e option « Découvrir les autres idées » ===== */
+
+.btn-secondary { background: #fff; color: var(--bleu); border: 2px solid var(--bleu); }
+.btn-secondary small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #5a6b7a;
+  line-height: 1.35;
+}
+.btn:disabled {
+  opacity: .62;
+  cursor: not-allowed;
+  filter: grayscale(.35);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .12);
+}
+.btn:disabled:hover { transform: none; filter: grayscale(.35); }
+
+.ideas-grid {
+  overflow-y: auto;
+  align-content: flex-start;
+  padding-top: 20px;
 }
