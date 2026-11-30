@@ -43,7 +43,9 @@ function clearScreen() {
 function cardFaceEl(def) {
   const c = el('div', 'card face');
   c.style.setProperty('--type-color', CARD_TYPES[def.type].backColor);
-  c.innerHTML = `<div class="card-picto">${cardSvg(def, 64)}</div><div class="card-title">${def.title}</div>`;
+  const title = displayTitle(def.title);
+  if (title.length > 18) c.classList.add('card-long');
+  c.innerHTML = `<div class="card-picto">${cardSvg(def, 64)}</div><div class="card-title">${title}</div>`;
   return c;
 }
 
@@ -63,7 +65,7 @@ function cardBackEl(def) {
 function miniCardEl(def, withRemove) {
   const m = el('div', 'mini-card');
   m.style.setProperty('--type-color', CARD_TYPES[def.type].backColor);
-  m.innerHTML = `${cardSvg(def, 22)}<span>${def.title}</span>` + (withRemove ? '<button class="mini-remove" aria-label="Retirer">×</button>' : '');
+  m.innerHTML = `${cardSvg(def, 22)}<span>${displayTitle(def.title)}</span>` + (withRemove ? '<button class="mini-remove" aria-label="Retirer">×</button>' : '');
   return m;
 }
 
@@ -71,6 +73,10 @@ function showCardModal(def) {
   const overlay = el('div', 'modal-overlay');
   const card = cardFaceEl(def);
   card.classList.add('card-big');
+  /* titre complet dans le grand aperçu (les cartes utilisent le titre court) */
+  const t = card.querySelector('.card-title');
+  if (t) t.textContent = def.title;
+  card.classList.remove('card-long');
   overlay.appendChild(card);
   overlay.appendChild(el('div', 'modal-hint', 'Touchez la carte pour fermer'));
   overlay.addEventListener('click', () => overlay.remove());
@@ -745,7 +751,7 @@ function renderStep4() {
   sel.forEach((card) => {
     const t = el('button', 'thumb');
     t.style.setProperty('--type-color', CARD_TYPES[card.def.type].backColor);
-    t.innerHTML = `${cardSvg(card.def, 34)}<span>${card.def.title}</span>`;
+    t.innerHTML = `${cardSvg(card.def, 34)}<span>${displayTitle(card.def.title)}</span>`;
     t.addEventListener('click', () => showCardModal(card.def));
     strip.appendChild(t);
   });

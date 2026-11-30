@@ -121,6 +121,22 @@ const CARD_COLORS = {
   'Personnes isolées': '#455A64',
 };
 
+/* Titres courts : uniquement pour l'affichage sur la face des cartes et dans
+   les petites listes (pochette, vignettes). Le titre complet reste la clé des
+   données (pictogrammes, couleurs, XLSX, exemples) et s'affiche dans la
+   grande fenêtre d'aperçu. Évite que les textes longs débordent de la carte. */
+const SHORT_TITLES = {
+  'Faire du sport ou bouger': 'Faire du sport',
+  "Se souvenir ou apprendre l'histoire": 'Se souvenir / apprendre',
+  "Exposer des oeuvres d'art": 'Exposer des œuvres',
+  "Usagers d'un lieu ou d'un équipement": "Usagers d'un lieu",
+  "Zone d'activité économique ou zone commerciale": "Zone d'activité commerciale",
+};
+
+function displayTitle(title) {
+  return SHORT_TITLES[title] || title;
+}
+
 function cardSvg(def, size) {
   const picto = PICTOS[def.title] || PICTOS['Autre'];
   const color = CARD_COLORS[def.title] || '#333';

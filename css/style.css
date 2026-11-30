@@ -385,7 +385,18 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
   min-height: 2.4em;
   display: flex;
   align-items: center;
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
+/* cartes au texte long : titre sur 3 lignes max, pictogramme réduit —
+   la taille de la carte reste identique */
+.card.face { overflow: hidden; }
+.card-long .card-title {
+  font-size: clamp(9px, 1.5vh, 11.5px);
+  line-height: 1.1;
+  max-height: 3.4em;
+}
+.card-long .card-picto svg { max-width: 46%; max-height: 44%; }
 .card-big { width: min(320px, 46vh) !important; height: calc(min(320px, 46vh) * 1.45) !important; z-index: 60; }
 .card-big .card-title { font-size: 19px; }
 
@@ -464,7 +475,6 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-  white-space: nowrap;
   background: #fff;
   border-left: 6px solid var(--type-color, var(--bleu));
   border-radius: 8px;
@@ -474,6 +484,12 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
   color: var(--bleu);
   box-shadow: 0 2px 6px rgba(0, 30, 62, .14);
   animation: miniIn .25s ease-out;
+  max-width: 240px;
+}
+.mini-card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @keyframes miniIn { from { transform: scale(.6); opacity: 0; } }
 .mini-remove {
@@ -517,6 +533,12 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
   font-family: inherit;
   cursor: pointer;
   box-shadow: 0 3px 8px rgba(0, 30, 62, .15);
+  max-width: 210px;
+}
+.thumb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .step4-title {
   text-align: center;
