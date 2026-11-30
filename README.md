@@ -32,9 +32,11 @@ Le mode paysage est imposé : un message invite à tourner l'appareil en mode po
   précédemment sur l'appareil (stockage local). Tant qu'aucun projet n'a été
   enregistré, le bouton est désactivé avec le sous-titre
   « Pas encore d'idée... Proposez la vôtre ! ». Les paquets n'ont pas de titre ;
-  une fois ouvert, un projet affiche ses cartes, sa description, sa gommette
-  éventuelle et sa date. Boutons « ← Paquets » (retour à la sélection) et
-  « ⌂ Menu ».
+  comme pour les exemples, on clique sur le paquet puis on le découpe le long de
+  la ligne : les cartes sélectionnées par le joueur (celles marquées « 1 » dans
+  le XLSX — jamais de cartes photos) jaillissent du paquet, avec la description
+  du projet, la gommette éventuelle et la date. Boutons « ← Paquets » (retour à
+  la sélection) et « ⌂ Menu ».
 
 ## Déroulé d'une session (5 étapes)
 

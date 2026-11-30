@@ -260,13 +260,27 @@ const setViewport = (wd, ht) => {
   ok(d.querySelector('.examples-screen') !== null, 'écran des idées enregistrées');
   ok(d.querySelectorAll('.ideas-grid .example-item').length === 1, '1 paquet par projet enregistré');
   ok(d.querySelectorAll('.ideas-grid .example-label').length === 0, 'paquets sans titre');
+
+  // clic sur un paquet d'idée : écran paquet scellé identique aux exemples, puis découpe
   d.querySelector('.ideas-grid .pack').click();
   await sleep(100);
-  ok(d.querySelector('.example-open') !== null, 'projet enregistré ouvert');
+  ok(d.querySelector('.example-detail') !== null, 'idée : écran paquet scellé (identique aux exemples)');
+  ok(d.querySelector('.example-detail .pack-instruction').textContent === 'Découpez le long de la ligne pour ouvrir le paquet', 'idée : consigne de découpe affichée');
+  [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Retour')).click();
+  ok(d.querySelector('.examples-screen') !== null, 'idée : Retour → sélection de paquets');
+  d.querySelector('.ideas-grid .pack').click();
+  const pi = d.querySelector('.example-detail .pack');
+  ptr(pi, 'pointerdown', 500, 200);
+  ptr(pi, 'pointermove', 400, 200);
+  ptr(pi, 'pointermove', 300, 200);
+  ptr(pi, 'pointerup', 300, 200);
+  await sleep(2400);
+  ok(d.querySelector('.example-open') !== null, 'idée : cartes révélées après découpe le long de la ligne');
   ok(d.querySelector('.example-desc').textContent.includes('parcours de santé'), 'description du projet affichée');
   ok(d.querySelector('.gommette-recap') !== null && d.querySelector('.gommette-recap').textContent.includes('Gommette n° 7'), 'gommette affichée si renseignée');
   ok(d.querySelector('.idea-date') !== null, "date d'enregistrement affichée");
   ok(d.querySelectorAll('.example-cards .card').length === 3, 'cartes sélectionnées disposées');
+  ok(d.querySelectorAll('.example-cards .card.photo-card').length === 0, 'aucune carte photo dans le paquet des idées');
   const btnPaquets = [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Paquets'));
   const btnMenu = [...d.querySelectorAll('.btn')].find((b) => b.textContent.includes('Menu'));
   ok(btnPaquets !== undefined && btnMenu !== undefined, 'boutons « ← Paquets » et « ⌂ Menu »');

@@ -847,16 +847,15 @@ function renderExamples() {
   app.appendChild(s);
 }
 
-function renderExampleDetail(index) {
-  state.exampleIndex = index;
-  const ex = EXAMPLES[index];
+/* écran « paquet scellé » commun : titre, paquet, consigne, découpe → onOpen */
+function packDetailScreen(opts) {
   clearScreen();
   const s = el('div', 'screen example-detail');
 
   const header = el('div', 'examples-header');
   const back = el('button', 'btn btn-ghost', '← Retour');
-  back.addEventListener('click', renderExamples);
-  header.append(back, el('h1', '', ex.label + ' — paquet scellé'));
+  back.addEventListener('click', opts.onBack);
+  header.append(back, el('h1', '', opts.title));
   s.appendChild(header);
 
   const stage = el('div', 'pack-stage pack-stage-example');
@@ -869,7 +868,17 @@ function renderExampleDetail(index) {
   app.appendChild(s);
   attachPack(pack, (info) => {
     const pr = pack.getBoundingClientRect();
-    openExample(index, { x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: info.fromRight });
+    opts.onOpen({ x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: info.fromRight });
+  });
+}
+
+function renderExampleDetail(index) {
+  state.exampleIndex = index;
+  const ex = EXAMPLES[index];
+  packDetailScreen({
+    title: ex.label + ' — paquet scellé',
+    onBack: renderExamples,
+    onOpen: (origin) => openExample(index, origin),
   });
 }
 
@@ -917,7 +926,7 @@ function openCardsScreen(opts) {
     const rowsList = [];
     let cur = null;
     for (const it of items) {
-      const isPhoto = typeof it === 'object';
+      const isPhoto = it && typeof it === 'object' && !!it.photo;
       const w = isPhoto ? ch : cw;
       const h = isPhoto ? cw : ch;
       if (!cur || cur.w + gap + w > areaW) { cur = { cells: [], w: 0, h: 0 }; rowsList.push(cur); }
@@ -937,7 +946,8 @@ function openCardsScreen(opts) {
     let xx = Math.max(0, (areaW - r.w) / 2);
     for (const cell of r.cells) {
       const rot = ((idx * 31) % 9) - 4;
-      const c = cell.isPhoto ? photoCardEl(cell.it.photo) : cardFaceEl(cardByTitle(cell.it));
+      const def = cell.isPhoto ? null : (typeof cell.it === 'string' ? cardByTitle(cell.it) : cell.it);
+      const c = cell.isPhoto ? photoCardEl(cell.it.photo) : cardFaceEl(def);
       c.style.width = cell.w + 'px';
       c.style.height = cell.h + 'px';
       c.style.position = 'absolute';
@@ -945,7 +955,7 @@ function openCardsScreen(opts) {
       c._x = xx; c._y = yy + (r.h - cell.h) / 2; c._rot = rot; c._scale = 1;
       cardsArea.appendChild(c);
       if (cell.isPhoto) attachCardGestures(c, c, () => showPhotoModal(cell.it.photo));
-      else attachCardGestures(c, c, () => showCardModal(cardByTitle(cell.it)));
+      else attachCardGestures(c, c, () => showCardModal(def));
       const from = opts.origin
         ? { x: opts.origin.x - rect.left - cell.w / 2, y: opts.origin.y - rect.top - cell.h / 2 }
         : { x: areaW / 2, y: areaH * 0.2 };
@@ -987,10 +997,11 @@ function renderIdeas() {
   saved.forEach((p, i) => {
     const item = el('div', 'example-item');
     const pk = packEl('small');
-    pk.addEventListener('click', () => {
-      const pr = pk.getBoundingClientRect();
-      openSavedProject(i, { x: pr.left + pr.width / 2, y: pr.top + pr.height * 0.1, rect: pr, fromRight: true });
-    });
+    pk.addEventListener('click', () => packDetailScreen({
+      title: 'Paquet scellé',
+      onBack: renderIdeas,
+      onOpen: (origin) => openSavedProject(i, origin),
+    }));
     item.appendChild(pk);
     grid.appendChild(item);
   });
