@@ -398,51 +398,64 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
 
 /* pochette */
 
+/* pochette : bandeau horizontal en bas de l'écran, au-dessus du footer.
+   La hauteur (136px) correspond à la bande réservée côté JS (POCKET_H). */
 .pocket {
   position: absolute;
-  top: 60px;
+  left: 0;
   right: 0;
   bottom: 84px;
-  width: min(230px, 24vw);
+  height: 136px;
   z-index: 40;
-  transform: translateX(105%);
+  transform: translateY(150%);
   transition: transform .45s cubic-bezier(.2, .9, .3, 1.15);
   pointer-events: none;
 }
-.pocket.open { transform: translateX(0); pointer-events: auto; }
+.pocket.open { transform: translateY(0); pointer-events: auto; }
 .pocket-inner {
   position: absolute;
   inset: 0;
   background: linear-gradient(160deg, #ffe9d6, #ffd9b8);
   border: 2px dashed #d99a5b;
-  border-radius: 18px 0 0 18px;
-  box-shadow: -8px 8px 22px rgba(0, 30, 62, .18);
-  padding: 14px 12px;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -8px 22px rgba(0, 30, 62, .18);
+  padding: 18px 16px 10px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 16px;
 }
 .pocket.over .pocket-inner { background: linear-gradient(160deg, #d9f2dd, #b8e6c3); border-color: var(--vert); }
 .pocket-flap {
   position: absolute;
-  top: -18px; left: 0; right: 0;
-  height: 34px;
+  top: -14px; left: 0; right: 0;
+  height: 28px;
   background: linear-gradient(#f7c896, #eeb877);
-  border-radius: 14px;
+  border-radius: 14px 14px 0 0;
   box-shadow: 0 4px 8px rgba(0, 30, 62, .2);
 }
-.pocket-title { font-weight: 800; color: #8a5a22; margin-top: 10px; }
+.pocket-head {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 120px;
+}
+.pocket-title { font-weight: 800; color: #8a5a22; text-align: center; }
 .pocket-count {
   background: var(--bleu); color: #fff;
   border-radius: 20px; padding: 3px 14px; font-size: 14px; font-weight: 700;
 }
 .pocket-stack {
   flex: 1;
-  width: 100%;
-  overflow-y: auto;
+  width: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
+  align-items: center;
   gap: 6px;
   padding: 4px 2px;
 }
@@ -450,6 +463,8 @@ body.is-portrait-dismissed #rotate-overlay { display: none !important; }
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
   background: #fff;
   border-left: 6px solid var(--type-color, var(--bleu));
   border-radius: 8px;

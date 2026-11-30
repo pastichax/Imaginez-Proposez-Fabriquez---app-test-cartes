@@ -491,7 +491,10 @@ function renderTable(mode, origin) {
   ];
   const pad = 14;
   const zw = (rect.width - pad * 4) / 3;
-  const th = rect.height - 34;
+  /* la pochette est un bandeau en bas de l'écran : quand elle est ouverte
+     (étape 3), on réserve sa bande pour qu'elle ne recouvre aucune carte */
+  const POCKET_H = 146;
+  const th = rect.height - 34 - (mode === 'choose' ? POCKET_H : 0);
 
   const groups = groupDefs.map((g) => ({
     ...g,
@@ -500,11 +503,12 @@ function renderTable(mode, origin) {
       : sess.deck.filter((c) => c.def.type === g.type),
   }));
 
-  function bestCardSize(nCards) {
+  function bestCardSize(nCards, thArg) {
+    const thV = thArg == null ? th : thArg;
     let best = 55;
     for (let c = 1; c <= nCards; c++) {
       const r = Math.ceil(nCards / c);
-      const cw = Math.min(zw / c - 10, th / (1.45 * r) - 12);
+      const cw = Math.min(zw / c - 10, thV / (1.45 * r) - 12);
       if (cw > best) best = cw;
     }
     return best;
@@ -558,13 +562,15 @@ function renderTable(mode, origin) {
     });
   });
 
-  /* pochette (étape 3) */
+  /* pochette (étape 3) : bandeau en bas de l'écran */
   const pocket = el('div', 'pocket');
   pocket.innerHTML = `
     <div class="pocket-inner">
       <div class="pocket-flap"></div>
-      <div class="pocket-title">Ma pochette</div>
-      <div class="pocket-count">0 carte</div>
+      <div class="pocket-head">
+        <div class="pocket-title">Ma pochette</div>
+        <div class="pocket-count">0 carte</div>
+      </div>
       <div class="pocket-stack"></div>
     </div>`;
   s.appendChild(pocket);
@@ -654,6 +660,41 @@ function renderTable(mode, origin) {
     return { x: zoneX + zw / 2 - card._w / 2, y: th / 2 - card._h / 2 };
   }
 
+  /* à l'ouverture de la pochette : re-ranger les cartes restantes au-dessus
+     de la bande réservée (tailles recalculées, transition douce) */
+  function relayoutAbovePocket() {
+    const thOpen = rect.height - 34 - POCKET_H;
+    const remainingGroups = groups.map((g) => ({
+      ...g,
+      cards: g.cards.filter((c) => !c.selected && c.el),
+    }));
+    const w2 = clamp(Math.min(...remainingGroups.map((g) => bestCardSize(g.cards.length, thOpen))), 55, 120);
+    const h2 = w2 * 1.45;
+    remainingGroups.forEach((g, gi) => {
+      const zoneX = pad + gi * (zw + pad);
+      const nCards = g.cards.length;
+      if (!nCards) return;
+      const rowsFit = Math.max(1, Math.floor(thOpen / (h2 + 12)));
+      const cols = Math.max(1, Math.ceil(nCards / rowsFit));
+      const gridW = cols * (w2 + 8) - 8;
+      const offsetX = zoneX + (zw - gridW) / 2;
+      g.cards.forEach((card, i) => {
+        const col = i % cols, row = Math.floor(i / cols);
+        card._w = w2; card._h = h2;
+        card._rot = ((i * 29) % 11) - 5;
+        card._x = offsetX + col * (w2 + 8) + (((i * 37) % 13) - 6);
+        card._y = 26 + row * (h2 + 12) + (((i * 53) % 11) - 5);
+        if (card.el) {
+          card.el.style.transition = 'transform .35s ease, width .35s ease, height .35s ease';
+          card.el.style.width = w2 + 'px';
+          card.el.style.height = h2 + 'px';
+          applyCardTransform(card);
+          setTimeout(() => { if (card.el) card.el.style.transition = ''; }, 400);
+        }
+      });
+    });
+  }
+
   actionBtn.addEventListener('click', () => {
     if (state.session.step === 2) {
       setStep(3);
@@ -664,6 +705,7 @@ function renderTable(mode, origin) {
       });
       rebuildPocketStack();
       updateCount();
+      relayoutAbovePocket();
       actionBtn.textContent = 'Mon choix est fait';
       actionBtn.classList.add('pulse');
       updateStepHeader(s, 3);
