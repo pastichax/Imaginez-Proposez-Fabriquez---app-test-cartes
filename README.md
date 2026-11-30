@@ -54,8 +54,10 @@ avance à nouveau.
    couleur : « Quoi » (dos rouge), « Où » (dos vert), « Avec / Pour qui » (dos bleu) ;
    l'ordre à l'intérieur de chaque groupe est aléatoire. Déplacement au glisser,
    zoom à deux doigts, tap pour agrandir.
-3. **Choisir sa main** — une pochette s'ouvre sur le côté ; on y dépose les cartes
-   voulues (autant que souhaité) et on peut les en retirer. Bouton « Mon choix est fait ».
+3. **Choisir sa main** — la pochette s'ouvre en bandeau en bas de l'écran (les
+   cartes se rangent au-dessus, elle ne recouvre rien) ; on y dépose les cartes
+   voulues (autant que souhaité, défilement horizontal) et on peut les en retirer.
+   Bouton « Mon choix est fait ».
 4. **Décrire son idée** — les cartes choisies en vignettes en haut (tap pour
    consulter), champ texte clavier en dessous, puis un second champ petit pour le
    numéro de gommette : « Si vous avez en tête un endroit précis, posez une gommette

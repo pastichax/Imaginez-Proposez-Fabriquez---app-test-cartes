@@ -167,6 +167,17 @@ const setViewport = (wd, ht) => {
   [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Choisir mes cartes')).click();
   ok(d.querySelector('.pocket.open') !== null, 'pochette ouverte');
 
+  // pochette en bas de l'écran, aucune carte sous la bande réservée
+  const cssText = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
+  const pocketCss = cssText.slice(cssText.indexOf('.pocket {'), cssText.indexOf('.pocket.open'));
+  ok(pocketCss.includes('bottom: 84px') && pocketCss.includes('left: 0') && pocketCss.includes('right: 0') && !pocketCss.includes('top: 60px'), 'pochette positionnée en bas de l\'écran (bandeau pleine largeur)');
+  const POCKET_H = 146;
+  const bandTop = 600 - 34 - POCKET_H;
+  const cardsAbove = T.state.session.deck.filter((c) => !c.selected && c.el)
+    .every((c) => c._y + c._h <= bandTop + 8);
+  ok(cardsAbove, 'pochette en bas : aucune carte ne passe sous la bande réservée');
+  ok(T.state.session.deck.some((c) => !c.selected && c.el && c._y + c._h > bandTop - 60), 'les cartes restantes utilisent bien l\'espace au-dessus de la pochette');
+
   const dropToPocket = async (idx) => {
     const c = d.querySelectorAll('.cards-table .card')[idx];
     const st = T.state.session.deck.find((x) => x.el === c);
@@ -187,6 +198,7 @@ const setViewport = (wd, ht) => {
   ok(d.querySelector('.pocket-count').textContent.startsWith('2'), "retrait d'une carte de la pochette");
   await dropToPocket(0);
   ok(d.querySelector('.pocket-count').textContent.startsWith('3'), 're-dépôt dans la pochette');
+  ok(T.state.session.deck.filter((c) => !c.selected && c.el).every((c) => c._y + c._h <= (600 - 34 - 146) + 8), 're-dépôt : les cartes remontées restent au-dessus de la pochette');
 
   [...d.querySelectorAll('.session-footer .btn')].find((b) => b.textContent.includes('Mon choix est fait')).click();
   ok(d.querySelector('.step4') !== null, 'étape 4 : décrire son idée');
