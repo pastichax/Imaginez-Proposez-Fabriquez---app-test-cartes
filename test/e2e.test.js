@@ -43,9 +43,10 @@ const setViewport = (wd, ht) => {
 (async () => {
   const all = ['cards.js', 'xlsx.js', 'app.js']
     .map((f) => fs.readFileSync(ROOT + '/js/' + f, 'utf8'))
-    .join('\n;\n') + '\n;window.__T = { CARDS, EXAMPLES, PICTOS, CARD_TYPES, state, buildXlsx, buildProjectRows };';
+    .join('\n;\n') + '\n;window.__T = { CARDS, EXAMPLES, PICTOS, CARD_TYPES, SHORT_TITLES, displayTitle, cardByTitle, cardFaceEl, showCardModal, state, buildXlsx, buildProjectRows };';
   w.eval(all);
   const T = w.__T;
+  if (!T) { console.log('FAIL - __T indisponible'); process.exit(1); }
 
   /* ---------- données ---------- */
 
@@ -59,6 +60,18 @@ const setViewport = (wd, ht) => {
     ok(T.CARDS.some((c) => c.title === t && c.type === 'ou'), 'carte Où « ' + t + ' »'));
   ok(T.CARDS.some((c) => c.title === 'Salariés' && c.type === 'qui'), 'carte Qui « Salariés »');
   ok(T.CARDS.every((c) => T.PICTOS[c.title]), 'chaque carte a un pictogramme');
+
+  /* ---------- titres courts : pas de débordement ---------- */
+
+  const cardLong = T.cardFaceEl(T.cardByTitle("Zone d'activité économique ou zone commerciale"));
+  ok(cardLong.querySelector('.card-title').textContent === "Zone d'activité commerciale", 'titre long affiché en version courte sur la carte');
+  ok(cardLong.classList.contains('card-long'), 'classe card-long appliquée aux textes longs');
+  const cardCourt = T.cardFaceEl(T.cardByTitle('Jouer'));
+  ok(cardCourt.querySelector('.card-title').textContent === 'Jouer' && !cardCourt.classList.contains('card-long'), 'titres courts inchangés, sans classe card-long');
+  ok(T.CARDS.every((c) => T.displayTitle(c.title).length <= 28), 'tous les titres affichés font 28 caractères max');
+  ok(T.SHORT_TITLES["Zone d'activité économique ou zone commerciale"] !== undefined, 'les titres complets restent la clé des données (displayTitle ne modifie que l\'affichage)');
+  const cssAll = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
+  ok(cssAll.includes('.card-long .card-title') && cssAll.includes('max-height: 3.4em') && cssAll.includes('.card.face { overflow: hidden; }'), 'CSS : texte borné à 3 lignes, débordement impossible');
 
   ok(T.EXAMPLES.length === 2, '2 exemples définis');
   const ex1 = T.EXAMPLES[0], ex2 = T.EXAMPLES[1];
@@ -220,6 +233,12 @@ const setViewport = (wd, ht) => {
 
   d.querySelector('.thumb').click();
   ok(d.querySelector('.modal-overlay .card-big') !== null, "consultation d'une carte sélectionnée");
+  d.querySelector('.modal-overlay').click();
+
+  /* grand aperçu : titre complet même pour les cartes à titre court */
+  T.showCardModal(T.cardByTitle('Faire du sport ou bouger'));
+  const modalTitle = d.querySelector('.modal-overlay .card-big .card-title').textContent;
+  ok(modalTitle === 'Faire du sport ou bouger', 'titre complet dans le grand aperçu (pas la version courte)');
   d.querySelector('.modal-overlay').click();
 
   const gomTitle = d.querySelector('.gommette-title');

@@ -84,7 +84,11 @@ avance à nouveau.
   Usagers d'un lieu ou d'un équipement, Commune ou métropole, Autre acteur public,
   Jeunes, Personnes âgées, Personnes isolées, Salariés, Joker.
 
-Chaque carte a un pictogramme SVG coloré correspondant à son titre.
+Chaque carte a un pictogramme SVG coloré correspondant à son titre. Les titres
+longs (ex. « Zone d'activité économique ou zone commerciale ») s'affichent en
+**version courte** sur la face des cartes (texte borné à 3 lignes, pictogramme
+adapté) ; le titre complet reste utilisé dans les données et le fichier XLSX,
+et s'affiche dans le grand aperçu au tap.
 
 ## Exemples
 
