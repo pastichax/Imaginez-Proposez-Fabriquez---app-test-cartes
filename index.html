@@ -9,6 +9,19 @@
   <title>Imaginez, Proposez, Fabriquez — Atelier cartes</title>
   <link rel="icon" href="assets/logo.png">
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* styles critiques de l'overlay : indépendants de css/style.css, pour que
+       l'écran reste utilisable même si la feuille externe ne charge pas */
+    #rotate-overlay { display: none; position: fixed; inset: 0; z-index: 1000;
+      background: #001e3e; color: #fff; text-align: center; font-size: 22px;
+      line-height: 1.6; }
+    body.is-portrait #rotate-overlay { display: flex; flex-direction: column;
+      justify-content: center; align-items: center; gap: 10px; padding: 0 8vw; }
+    body.is-portrait-dismissed #rotate-overlay { display: none !important; }
+    #rotate-skip { margin-top: 18px; padding: 12px 24px; font-size: 17px;
+      border: 2px solid #fff; border-radius: 12px; background: transparent;
+      color: #fff; font-family: inherit; cursor: pointer; }
+  </style>
 </head>
 <body>
   <div id="app"></div>
@@ -17,6 +30,7 @@
       📱↔️<br>
       <strong>Tournez votre appareil</strong><br>
       <small>Cette application s'utilise en mode paysage</small>
+      <button id="rotate-skip" type="button">Utiliser quand même</button>
     </div>
   </div>
   <script src="js/cards.js"></script>

@@ -1048,6 +1048,15 @@ try {
   window.matchMedia('(orientation: portrait)').addEventListener('change', updateOrientation);
 } catch (e) { /* ancien navigateur : resize suffit */ }
 
+/* filet de sécurité : l'utilisateur peut forcer l'accès même si la détection
+   se trompe (visionneuse HTML verrouillée en portrait, rotation auto coupée...) */
+const rotateSkip = document.getElementById('rotate-skip');
+if (rotateSkip) {
+  rotateSkip.addEventListener('click', () => {
+    document.body.classList.add('is-portrait-dismissed');
+  });
+}
+
 /* ---------- démarrage ---------- */
 
 updateOrientation();
