@@ -103,7 +103,8 @@ const setViewport = (wd, ht) => {
       ok(okS, 'syntaxe compatible ES2016 : ' + f + (okS ? '' : ' — ' + msg));
     }
   } catch (e) { console.log('SKIP - acorn non installé, vérification de syntaxe ignorée'); }
-  ok(html.includes('boot-error') && html.includes("pas démarré"), 'garde anti-écran blanc inline dans index.html');
+  ok(html.includes('boot-error') && html.includes('content:') && html.includes('Fichier introuvable ou bloqué'), 'garde anti-écran blanc inline avec diagnostic (fichiers bloqués, content://, file://)');
+  ok(w.__IPF_STARTED === true, 'fanion __IPF_STARTED posé au démarrage');
   const b3before = [...d.querySelectorAll('.menu-buttons .btn')].find((b) => b.textContent.includes('Découvrir les autres idées'));
   ok(b3before !== undefined, '3e option « Découvrir les autres idées » dans le menu');
   ok(b3before.disabled === true, '3e option désactivée avant toute sauvegarde');

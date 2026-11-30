@@ -1102,5 +1102,15 @@ if (rotateSkip) {
 
 /* ---------- démarrage ---------- */
 
-updateOrientation();
-renderMenu();
+try {
+  updateOrientation();
+  renderMenu();
+} catch (err) {
+  /* message visible au lieu d'un écran blanc silencieux */
+  if (window.showBootError) {
+    window.showBootError("Erreur au démarrage de l'application : " + err.message);
+  }
+  throw err;
+}
+/* fanion lu par la garde anti-écran blanc de index.html */
+window.__IPF_STARTED = true;
