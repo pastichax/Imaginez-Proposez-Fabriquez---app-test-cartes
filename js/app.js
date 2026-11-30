@@ -496,8 +496,10 @@ function renderTable(mode, origin) {
   const POCKET_H = 146;
   const th = rect.height - 34 - (mode === 'choose' ? POCKET_H : 0);
 
-  const groups = groupDefs.map((g) => ({
-    ...g,
+  /* Object.assign plutôt que décomposition d'objet (...g) : la décomposition
+     d'objet (ES2018) provoque une SyntaxError sur les navigateurs mobiles
+     anciens, qui rejetaient tout le script → écran blanc */
+  const groups = groupDefs.map((g) => Object.assign({}, g, {
     cards: origin
       ? shuffle(sess.deck.filter((c) => c.def.type === g.type))
       : sess.deck.filter((c) => c.def.type === g.type),
@@ -664,8 +666,7 @@ function renderTable(mode, origin) {
      de la bande réservée (tailles recalculées, transition douce) */
   function relayoutAbovePocket() {
     const thOpen = rect.height - 34 - POCKET_H;
-    const remainingGroups = groups.map((g) => ({
-      ...g,
+    const remainingGroups = groups.map((g) => Object.assign({}, g, {
       cards: g.cards.filter((c) => !c.selected && c.el),
     }));
     const w2 = clamp(Math.min(...remainingGroups.map((g) => bestCardSize(g.cards.length, thOpen))), 55, 120);
