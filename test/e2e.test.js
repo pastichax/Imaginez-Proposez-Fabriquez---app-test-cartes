@@ -400,7 +400,8 @@ const setViewport = (wd, ht) => {
     ok((pc.match(/<div class="cardwrap">/g) || []).length === 53, 'impression-cartes : 53 paires face+dos (36 deck + 7 ex1 + 10 ex2)');
     ok(pc.includes('data:image/jpeg;base64,'), 'impression-cartes : photos incluses en base64');
     ok(pc.includes('data:image/png;base64,'), 'impression-cartes : logo inclus en base64');
-    ok((pc.match(/<div class="back-mirror">/g) || []).length === 53, 'impression-cartes : dos en miroir pour collage');
+    ok((pc.match(/<div class="back-mirror">/g) || []).length === 53, 'impression-cartes : dos présents pour collage (53)');
+    ok(!pc.includes('scaleX(-1)'), 'impression-cartes : logo du dos imprimé à l’endroit (pas de miroir)');
     ok(pc.includes('#FF5A52') && pc.includes('#2E7D32') && pc.includes('#1E5AA8') && pc.includes('#ec5f9d'), 'impression-cartes : liserés des 4 couleurs de dos');
     ok(pc.includes('@page { size: A4 landscape'), 'impression-cartes : format A4 paysage');
   } else {
@@ -413,6 +414,11 @@ const setViewport = (wd, ht) => {
     ['Ouvrir le paquet', 'Découvrir les cartes', 'Choisir sa main', 'Décrire son idée', 'Finaliser'].forEach((s) => {
       ok(fa.includes(s), 'fiche-animation : étape « ' + s + ' » présente');
     });
+    ok(fa.includes('10 à 15 min'), 'fiche-animation : durée totale 10 à 15 min');
+    ok(fa.includes('jeparticipe@metropole-rouen-normandie.fr'), 'fiche-animation : adresse mail de transmission');
+    ok(fa.includes('fiche-projet de l\'appel à projet') && fa.includes('brochure'), 'fiche-animation : remise fiche-projet + brochure à l\'étape Finaliser');
+    ok(fa.includes('fiches-projet de l\'appel à projet') && fa.includes('brochures de présentation'), 'fiche-animation : fiches-projet et brochures dans le matériel');
+    ok(!fa.includes('application') && !fa.includes('rdinateur') && !fa.includes('ablette'), 'fiche-animation : plus de mention ordinateur/tablette/application');
   } else {
     ok(false, 'fiche-animation.html présente');
   }
@@ -424,6 +430,13 @@ const setViewport = (wd, ht) => {
     ok(fj.includes('Description du projet'), 'fiche-joueur : champ description présent');
     ok(fj.includes('Adresse mail'), 'fiche-joueur : coordonnées facultatives présentes');
     ok(fj.includes("N'indiquez pas de données personnelles"), 'fiche-joueur : avertissement données personnelles');
+    ok(fj.indexOf('Apprendre des choses') < fj.indexOf('Jouer') && fj.indexOf('Jouer') < fj.indexOf('Se reposer'), 'fiche-joueur : cartes Quoi par ordre alphabétique');
+    const quoiPos = fj.indexOf('Quoi</div>');
+    const ouPos = fj.indexOf('Où</div>');
+    const quiPos = fj.indexOf('Avec / Pour qui</div>');
+    ok(fj.indexOf('Joker', ouPos) < quiPos && fj.indexOf('Joker', quiPos) > fj.lastIndexOf('Usagers'), 'fiche-joueur : Joker en dernière position de chaque catégorie');
+    ok(!fj.includes('Découvrir les autres idées'), 'fiche-joueur : case de publication supprimée');
+    ok(fj.includes('Date :') && fj.includes('Lieu :'), 'fiche-joueur : champs date et lieu en haut à droite');
   } else {
     ok(false, 'fiche-joueur.html présente');
   }
