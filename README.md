@@ -151,7 +151,7 @@ navigateur et à imprimer :
   tranches rouges, rabats bleus. Boîte finie : 66 × 92 × 16 mm. Légende traits pleins
   (découpe) / pointillés (plis) + étapes de montage.
 - **`fiche-animation.html`** — fiche explicative A4 (1 page) pour animer l'atelier en
-  version cartes physiques : matériel, déroulé des 5 étapes (10 à 15 min), conseils
+  version cartes physiques : matériel, déroulé des 6 étapes (10 à 15 min), conseils
   d'animation, transmission des fiches après l'atelier (scan/photo →
   jeparticipe@metropole-rouen-normandie.fr).
 - **`fiche-joueur.html`** — fiche à compléter par le joueur (A4, 1 page) : champs date et
