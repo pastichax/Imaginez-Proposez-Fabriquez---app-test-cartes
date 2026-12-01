@@ -392,6 +392,42 @@ const setViewport = (wd, ht) => {
   ok(d.querySelectorAll('.example-cards .card').length === 10, '10 éléments (7 cartes + 3 photos) disposés');
   ok(d.querySelectorAll('.example-cards .card.photo-card').length === 3, "3 cartes photos dans l'exemple 2");
 
+  // Fichiers d'impression (print/)
+  const printDir = ROOT + '/print';
+  const cardsPrint = path.join(printDir, 'impression-cartes.html');
+  if (fs.existsSync(cardsPrint)) {
+    const pc = fs.readFileSync(cardsPrint, 'utf8');
+    ok((pc.match(/<div class="cardwrap">/g) || []).length === 53, 'impression-cartes : 53 paires face+dos (36 deck + 7 ex1 + 10 ex2)');
+    ok(pc.includes('data:image/jpeg;base64,'), 'impression-cartes : photos incluses en base64');
+    ok(pc.includes('data:image/png;base64,'), 'impression-cartes : logo inclus en base64');
+    ok((pc.match(/<div class="back-mirror">/g) || []).length === 53, 'impression-cartes : dos en miroir pour collage');
+    ok(pc.includes('#FF5A52') && pc.includes('#2E7D32') && pc.includes('#1E5AA8') && pc.includes('#ec5f9d'), 'impression-cartes : liserés des 4 couleurs de dos');
+    ok(pc.includes('@page { size: A4 landscape'), 'impression-cartes : format A4 paysage');
+  } else {
+    ok(false, 'impression-cartes.html présent');
+  }
+  const anim = path.join(printDir, 'fiche-animation.html');
+  if (fs.existsSync(anim)) {
+    const fa = fs.readFileSync(anim, 'utf8');
+    ok(fa.includes('@page { size: A4 portrait'), 'fiche-animation : format A4 portrait');
+    ['Ouvrir le paquet', 'Découvrir les cartes', 'Choisir sa main', 'Décrire son idée', 'Finaliser'].forEach((s) => {
+      ok(fa.includes(s), 'fiche-animation : étape « ' + s + ' » présente');
+    });
+  } else {
+    ok(false, 'fiche-animation.html présente');
+  }
+  const joueur = path.join(printDir, 'fiche-joueur.html');
+  if (fs.existsSync(joueur)) {
+    const fj = fs.readFileSync(joueur, 'utf8');
+    ok((fj.match(/<li><label>/g) || []).length === 36, 'fiche-joueur : les 36 cartes cochables');
+    ok(fj.includes('numéro de gommette'), 'fiche-joueur : champ gommette présent');
+    ok(fj.includes('Description du projet'), 'fiche-joueur : champ description présent');
+    ok(fj.includes('Adresse mail'), 'fiche-joueur : coordonnées facultatives présentes');
+    ok(fj.includes("N'indiquez pas de données personnelles"), 'fiche-joueur : avertissement données personnelles');
+  } else {
+    ok(false, 'fiche-joueur.html présente');
+  }
+
   console.log('\n' + pass + ' PASS / ' + fail + ' FAIL');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });
