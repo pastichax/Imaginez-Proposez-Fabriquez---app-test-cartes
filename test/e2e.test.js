@@ -411,7 +411,7 @@ const setViewport = (wd, ht) => {
   if (fs.existsSync(anim)) {
     const fa = fs.readFileSync(anim, 'utf8');
     ok(fa.includes('@page { size: A4 portrait'), 'fiche-animation : format A4 portrait');
-    ['Ouvrir le paquet', 'Découvrir les cartes', 'Choisir sa main', 'Décrire son idée', 'Finaliser'].forEach((s) => {
+    ['Présenter le contexte', 'Ouvrir le paquet', 'Découvrir les cartes', 'Choisir sa main', 'Décrire son idée', 'Finaliser'].forEach((s) => {
       ok(fa.includes(s), 'fiche-animation : étape « ' + s + ' » présente');
     });
     ok(fa.includes('10 à 15 min'), 'fiche-animation : durée totale 10 à 15 min');
