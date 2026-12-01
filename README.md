@@ -129,8 +129,28 @@ js/xlsx.js            Générateur XLSX autonome (ZIP + Office Open XML, sans d�
 js/app.js             Navigation, gestes (glisser, pincer, découpe), écrans
 assets/logo.png       Logo « Imaginez / Proposez / Fabriquez »
 assets/photos/        Photos des exemples (cartes photo paysage, contour rose)
+print/                Fichiers d'impression A4 (voir ci-dessous)
 test/e2e.test.js      Test fonctionnel headless (jsdom)
 ```
+
+## Version cartes à jouer physiques (dossier `print/`)
+
+Trois fichiers HTML autonomes (aucune dépendance, images incluses), à ouvrir dans un
+navigateur et à imprimer :
+
+- **`impression-cartes.html`** — les 53 cartes en format cartes à jouer (63,5 × 88,9 mm,
+  format poker) : le deck complet (36 cartes) + les decks des deux exemples (cartes photos
+  incluses). Chaque carte est imprimée avec son dos juste à sa droite : dos avec logo et
+  liseré de la couleur de catégorie (rouge Quoi, vert Où, bleu Avec/Pour qui, rose pour
+  les photos), déjà inversé en miroir pour le collage. Imprimer en A4 paysage, échelle
+  100 %, recto simple, avec « graphiques d'arrière-plan » activés ; découper puis coller
+  chaque face avec son dos.
+- **`fiche-animation.html`** — fiche explicative A4 (1 page) pour animer l'atelier en
+  version cartes physiques : matériel, déroulé des 5 étapes avec durées, conseils
+  d'animation, saisie après l'atelier.
+- **`fiche-joueur.html`** — fiche à compléter par le joueur (A4, 1 page) : les 36 cartes
+  à cocher par famille, titre de l'idée, champ gommette, description, coordonnées
+  facultatives avec cases de consentement.
 
 ## Tests
 
