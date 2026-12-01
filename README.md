@@ -145,6 +145,11 @@ navigateur et à imprimer :
   Avec/Pour qui, rose pour les photos). Imprimer en A4 paysage, échelle 100 %, recto
   simple, avec « graphiques d'arrière-plan » activés ; découper puis coller chaque face
   avec son dos.
+- **`boite-cartes.html`** — patron de boîte à rabats (tuck box, A4 portrait, 1 page) pour
+  ranger le deck complet : à imprimer, découper, plier et coller. Face avant et dos aux
+  couleurs du logo (rouge #FF5A52, bleu #001E3E) avec mention « Support d'atelier Flash »,
+  tranches rouges, rabats bleus. Boîte finie : 66 × 92 × 16 mm. Légende traits pleins
+  (découpe) / pointillés (plis) + étapes de montage.
 - **`fiche-animation.html`** — fiche explicative A4 (1 page) pour animer l'atelier en
   version cartes physiques : matériel, déroulé des 5 étapes (10 à 15 min), conseils
   d'animation, transmission des fiches après l'atelier (scan/photo →

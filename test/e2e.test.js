@@ -441,6 +441,19 @@ const setViewport = (wd, ht) => {
     ok(false, 'fiche-joueur.html présente');
   }
 
+  const boite = path.join(printDir, 'boite-cartes.html');
+  if (fs.existsSync(boite)) {
+    const fb = fs.readFileSync(boite, 'utf8');
+    ok(fb.includes('@page { size: A4 portrait'), 'boite-cartes : format A4 portrait');
+    ok((fb.match(/Support d'atelier Flash/g) || []).length >= 3, 'boite-cartes : mention « Support d\'atelier Flash » (face, dos, tranches)');
+    ok((fb.match(/data:image\/png;base64/g) || []).length === 3, 'boite-cartes : logo présent (en-tête, face avant, dos)');
+    ok(fb.includes('#FF5A52') && fb.includes('#001E3E'), 'boite-cartes : couleurs du logo (rouge + bleu)');
+    ok(fb.includes('66 × 92 × 16 mm'), 'boite-cartes : dimensions pour 36 cartes indiquées');
+    ok(fb.includes('Coller ici') && fb.includes('traits pointillés'), 'boite-cartes : languette à coller + légende des plis');
+  } else {
+    ok(false, 'boite-cartes.html présente');
+  }
+
   console.log('\n' + pass + ' PASS / ' + fail + ' FAIL');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FATAL', e); process.exit(1); });
